@@ -18,7 +18,7 @@ async function handleRequest(request) {
       headers: { "User-Agent": "Cloudflare Worker" },
     });
     const data = await response.json();
-
+    console.log("data", data);
     if (data && data.address) {
       if (data.address.country_code === "us") {
         if (
@@ -57,7 +57,7 @@ async function handleRequest(request) {
   }
 
   const userResp = await fetch(
-    "https://fakerapi.it/api/v1/persons?_quantity=1&_locale=en_US"
+    "https://fakerapi.it/api/v1/persons?_quantity=1&_locale=en_US",
   );
   const userJson = await userResp.json();
   if (userJson && userJson.data && userJson.data.length > 0) {
@@ -163,7 +163,7 @@ async function handleRequest(request) {
         <div class="gender" onclick="copyToClipboard('${gender}')">${gender}</div>
         <div class="phone" onclick="copyToClipboard('${phone.replace(
           /[()\s-]/g,
-          ""
+          "",
         )}')">${phone}</div>
         <div class="address" onclick="copyToClipboard('${address}')">${address}</div>
         <button class="refresh-btn" onclick="window.location.reload();">Get Another Address</button>
@@ -174,7 +174,7 @@ async function handleRequest(request) {
           </select>
         </div>
         <iframe class="map" src="https://www.google.com/maps?q=${encodeURIComponent(
-          address
+          address,
         )}&output=embed"></iframe>
       </div>
       <div class="footer">
@@ -952,7 +952,7 @@ function getStateOptions(selectedState) {
           state.abbr === selectedState ? "selected" : ""
         }>${state.full} (${state.abbr}) - ${
           state.country === "US" ? "USA" : "Canada"
-        }</option>`
+        }</option>`,
     )
     .join("");
 }
@@ -1133,7 +1133,7 @@ function getStateOptions(selectedState) {
           state.abbr === selectedState ? "selected" : ""
         }>${state.full} (${state.abbr}) - ${
           state.country === "US" ? "USA" : "Canada"
-        }</option>`
+        }</option>`,
     )
     .join("");
 }
