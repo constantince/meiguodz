@@ -20,6 +20,28 @@ let taskState = {
   intervalId: null,
 };
 
+const TOTAL_STATES = US_STATES_ROTATION.length;
+
+// 确保 task_state 表存在（Neon 参数化查询中 DEFAULT 需用字面量）
+async function ensureTaskStateTable() {
+  const databaseUrl = getDatabaseUrl();
+  if (!databaseUrl) {
+    throw new Error("Database URL not configured");
+  }
+  const sql = neon(databaseUrl);
+  await sql`
+    CREATE TABLE IF NOT EXISTS task_state (
+      id INTEGER PRIMARY KEY DEFAULT 1,
+      is_running BOOLEAN DEFAULT false,
+      current_state_index INTEGER DEFAULT 0,
+      completed_states INTEGER DEFAULT 0,
+      total_states INTEGER DEFAULT 49,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT single_row CHECK (id = 1)
+    )
+  `;
+}
+
 // 从数据库获取任务状态
 async function getTaskStateFromDB() {
   const databaseUrl = getDatabaseUrl();
@@ -30,18 +52,7 @@ async function getTaskStateFromDB() {
   const sql = neon(databaseUrl);
 
   try {
-    // 创建任务状态表
-    await sql`
-      CREATE TABLE IF NOT EXISTS task_state (
-        id INTEGER PRIMARY KEY DEFAULT 1,
-        is_running BOOLEAN DEFAULT false,
-        current_state_index INTEGER DEFAULT 0,
-        completed_states INTEGER DEFAULT 0,
-        total_states INTEGER DEFAULT ${US_STATES_ROTATION.length},
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        CONSTRAINT single_row CHECK (id = 1)
-      )
-    `;
+    await ensureTaskStateTable();
 
     const result = await sql`
       SELECT * FROM task_state WHERE id = 1
@@ -50,7 +61,7 @@ async function getTaskStateFromDB() {
     if (result.length === 0) {
       await sql`
         INSERT INTO task_state (id, is_running, current_state_index, completed_states, total_states)
-        VALUES (1, false, 0, 0, ${US_STATES_ROTATION.length})
+        VALUES (1, false, 0, 0, ${TOTAL_STATES})
       `;
       return {
         isRunning: false,
@@ -72,7 +83,7 @@ async function getTaskStateFromDB() {
       isRunning: false,
       currentStateIndex: 0,
       completedStates: 0,
-      totalStates: US_STATES_ROTATION.length,
+      totalStates: TOTAL_STATES,
     };
   }
 }
@@ -160,10 +171,9 @@ async function executeStateTask(stateCode) {
 }
 
 /**
- * POST /api/generate/task/start
- * 启动定时任务
+ * 处理任务请求的核心逻辑
  */
-export async function POST(request) {
+async function handleTaskRequest(request) {
   try {
     const { searchParams } = new URL(request.url);
     const action = searchParams.get("action") || "start";
@@ -211,64 +221,75 @@ export async function POST(request) {
       const currentState = US_STATES_ROTATION[initialState.currentStateIndex];
       console.log(`[TASK] Starting scheduled task, current state: ${currentState} (${initialState.completedStates + 1}/${initialState.totalStates})`);
       
-      executeStateTask(currentState).then(async (result) => {
-        const newState = await getTaskStateFromDB();
-        newState.completedStates++;
-        newState.currentStateIndex = (newState.currentStateIndex + 1) % newState.totalStates;
-        await updateTaskStateInDB(newState);
-        console.log(`[TASK] Completed state ${currentState}:`, result);
-      });
+      // 异步执行，不阻塞响应
+      (async () => {
+        try {
+          const result = await executeStateTask(currentState);
+          const newState = await getTaskStateFromDB();
+          newState.completedStates++;
+          newState.currentStateIndex = (newState.currentStateIndex + 1) % newState.totalStates;
+          await updateTaskStateInDB(newState);
+          console.log(`[TASK] Completed state ${currentState}:`, result);
+        } catch (err) {
+          console.error(`[TASK] Error executing initial task for ${currentState}:`, err);
+        }
+      })();
 
       // 设置定时器，每10分钟执行一次
       const intervalId = setInterval(async () => {
-        const currentDbState = await getTaskStateFromDB();
-        
-        if (!currentDbState.isRunning) {
-          clearInterval(intervalId);
-          taskState.isRunning = false;
-          taskState.intervalId = null;
-          return;
-        }
+        try {
+          const currentDbState = await getTaskStateFromDB();
+          
+          if (!currentDbState.isRunning) {
+            clearInterval(intervalId);
+            taskState.isRunning = false;
+            taskState.intervalId = null;
+            return;
+          }
 
-        // 检查是否完成所有州
-        if (currentDbState.completedStates >= currentDbState.totalStates) {
-          console.log(`[TASK] All states completed, stopping task`);
-          const finalState = {
-            ...currentDbState,
-            isRunning: false,
-          };
-          await updateTaskStateInDB(finalState);
-          taskState.isRunning = false;
-          clearInterval(intervalId);
-          taskState.intervalId = null;
-          return;
-        }
+          // 检查是否完成所有州
+          if (currentDbState.completedStates >= currentDbState.totalStates) {
+            console.log(`[TASK] All states completed, stopping task`);
+            const finalState = {
+              ...currentDbState,
+              isRunning: false,
+            };
+            await updateTaskStateInDB(finalState);
+            taskState.isRunning = false;
+            clearInterval(intervalId);
+            taskState.intervalId = null;
+            return;
+          }
 
-        // 获取下一个州
-        const nextState = US_STATES_ROTATION[currentDbState.currentStateIndex];
+          // 获取下一个州
+          const nextState = US_STATES_ROTATION[currentDbState.currentStateIndex];
 
-        console.log(`[TASK] Processing state ${currentDbState.currentStateIndex + 1}/${currentDbState.totalStates}: ${nextState}`);
+          console.log(`[TASK] Processing state ${currentDbState.currentStateIndex + 1}/${currentDbState.totalStates}: ${nextState}`);
 
-        const result = await executeStateTask(nextState);
-        
-        const updatedState = await getTaskStateFromDB();
-        updatedState.completedStates++;
-        updatedState.currentStateIndex = (updatedState.currentStateIndex + 1) % updatedState.totalStates;
-        await updateTaskStateInDB(updatedState);
-        
-        console.log(`[TASK] Completed state ${nextState} (${updatedState.completedStates}/${updatedState.totalStates}):`, result);
+          const result = await executeStateTask(nextState);
+          
+          const updatedState = await getTaskStateFromDB();
+          updatedState.completedStates++;
+          updatedState.currentStateIndex = (updatedState.currentStateIndex + 1) % updatedState.totalStates;
+          await updateTaskStateInDB(updatedState);
+          
+          console.log(`[TASK] Completed state ${nextState} (${updatedState.completedStates}/${updatedState.totalStates}):`, result);
 
-        // 再次检查是否完成所有州
-        if (updatedState.completedStates >= updatedState.totalStates) {
-          console.log(`[TASK] All states completed, stopping task`);
-          const finalState = {
-            ...updatedState,
-            isRunning: false,
-          };
-          await updateTaskStateInDB(finalState);
-          taskState.isRunning = false;
-          clearInterval(intervalId);
-          taskState.intervalId = null;
+          // 再次检查是否完成所有州
+          if (updatedState.completedStates >= updatedState.totalStates) {
+            console.log(`[TASK] All states completed, stopping task`);
+            const finalState = {
+              ...updatedState,
+              isRunning: false,
+            };
+            await updateTaskStateInDB(finalState);
+            taskState.isRunning = false;
+            clearInterval(intervalId);
+            taskState.intervalId = null;
+          }
+        } catch (error) {
+          console.error("[TASK] Error in scheduled task interval:", error);
+          // 发生错误时不停止任务，等待下一次尝试
         }
       }, 10 * 60 * 1000); // 10分钟 = 600,000 毫秒
 
@@ -389,18 +410,35 @@ export async function POST(request) {
 }
 
 /**
+ * POST /api/generate/task
+ * 启动/停止/重置/查询任务
+ */
+export async function POST(request) {
+  return handleTaskRequest(request);
+}
+
+/**
  * GET /api/generate/task
- * 获取任务状态
+ * 获取任务状态或执行任务操作（通过 action 参数）
  */
 export async function GET(request) {
+  const { searchParams } = new URL(request.url);
+  const action = searchParams.get("action");
+
+  // 如果有 action 参数，则执行对应的任务操作
+  if (action) {
+    return handleTaskRequest(request);
+  }
+
+  // 否则返回 API 说明文档
   return Response.json({
     endpoint: "/api/generate/task",
     description: "定时任务管理接口",
     actions: {
-      start: "POST /api/generate/task?action=start - 启动定时任务",
-      stop: "POST /api/generate/task?action=stop - 停止定时任务",
-      status: "POST /api/generate/task?action=status - 获取任务状态",
-      reset: "POST /api/generate/task?action=reset - 重置任务状态（从头开始）",
+      start: "GET/POST /api/generate/task?action=start - 启动定时任务",
+      stop: "GET/POST /api/generate/task?action=stop - 停止定时任务",
+      status: "GET/POST /api/generate/task?action=status - 获取任务状态",
+      reset: "GET/POST /api/generate/task?action=reset - 重置任务状态（从头开始）",
     },
     schedule: {
       interval: "10 minutes",

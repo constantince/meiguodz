@@ -55,10 +55,23 @@ export async function GET(request) {
       CREATE INDEX IF NOT EXISTS idx_addresses_country_state ON addresses(country, state)
     `;
 
+    // 创建 task_state 表（定时任务状态）
+    await sql`
+      CREATE TABLE IF NOT EXISTS task_state (
+        id INTEGER PRIMARY KEY DEFAULT 1,
+        is_running BOOLEAN DEFAULT false,
+        current_state_index INTEGER DEFAULT 0,
+        completed_states INTEGER DEFAULT 0,
+        total_states INTEGER DEFAULT 49,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT single_row CHECK (id = 1)
+      )
+    `;
+
     return Response.json({
       success: true,
-      message: "Database table created successfully",
-      table: "addresses",
+      message: "Database tables created successfully",
+      tables: ["addresses", "task_state"],
       indexes: ["idx_addresses_state", "idx_addresses_country", "idx_addresses_country_state"],
     });
   } catch (error) {
