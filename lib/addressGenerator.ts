@@ -1,27 +1,7 @@
-// 地址生成工具函数
+// lib/addressGenerator.ts
+// 地址生成器核心逻辑
 
-export type Country = "US" | "CA";
-export type AddressType = "virtual" | "real" | "tax-free";
-
-export interface Address {
-  name: string;
-  gender: string;
-  phone: string;
-  address: string;
-  state: string;
-  city: string;
-  street: string;
-  country: Country;
-  type: AddressType;
-}
-
-// 免税州列表（美国）
-const TAX_FREE_STATES = ["AK", "DE", "MT", "NH", "OR"];
-
-// 加拿大偏远省份
-const REMOTE_PROVINCES = ["NL", "NT", "NU", "YT"];
-
-// 州/省坐标数据
+// 州坐标数据（从 function.js 提取）
 const STATE_COORDINATES: Record<string, Array<{ lat: number; lng: number }>> = {
   // US States
   AL: [
@@ -117,169 +97,169 @@ const STATE_COORDINATES: Record<string, Array<{ lat: number; lng: number }>> = {
     { lat: 44.977753, lng: -93.265015 },
   ],
   MS: [
-    { lat: 32.298756, lng: -90.184807 },
-    { lat: 32.366806, lng: -88.703705 },
+    { lat: 32.320, lng: -90.207 },
+    { lat: 30.267, lng: -89.750 },
   ],
   MO: [
     { lat: 38.576702, lng: -92.173516 },
     { lat: 38.627003, lng: -90.199402 },
   ],
   MT: [
-    { lat: 46.878717, lng: -113.996586 },
-    { lat: 45.783287, lng: -108.50069 },
+    { lat: 46.5891, lng: -112.0391 },
+    { lat: 45.6770, lng: -111.0429 },
   ],
   NE: [
-    { lat: 41.256538, lng: -95.934502 },
-    { lat: 40.813618, lng: -96.702595 },
+    { lat: 40.8136, lng: -96.7026 },
+    { lat: 41.2565, lng: -95.9345 },
   ],
   NV: [
-    { lat: 39.163914, lng: -119.767403 },
-    { lat: 36.114647, lng: -115.172813 },
+    { lat: 39.1611, lng: -119.7539 },
+    { lat: 36.1699, lng: -115.1398 },
   ],
   NH: [
-    { lat: 43.208137, lng: -71.538063 },
-    { lat: 42.99564, lng: -71.454789 },
+    { lat: 43.2081, lng: -71.5376 },
+    { lat: 42.9956, lng: -71.4548 },
   ],
   NJ: [
-    { lat: 40.058323, lng: -74.405663 },
-    { lat: 39.364285, lng: -74.422928 },
+    { lat: 40.2206, lng: -74.7597 },
+    { lat: 40.7178, lng: -74.0431 },
   ],
   NM: [
-    { lat: 35.084385, lng: -106.650421 },
-    { lat: 32.319939, lng: -106.763653 },
+    { lat: 35.0844, lng: -106.6504 },
+    { lat: 35.2219, lng: -101.8313 },
   ],
   NY: [
-    { lat: 40.712776, lng: -74.005974 },
-    { lat: 43.299427, lng: -74.217933 },
+    { lat: 42.6526, lng: -73.7562 },
+    { lat: 40.7128, lng: -74.0060 },
   ],
   NC: [
-    { lat: 35.779591, lng: -78.638176 },
-    { lat: 35.227085, lng: -80.843124 },
+    { lat: 35.2271, lng: -80.8431 },
+    { lat: 35.7796, lng: -78.6382 },
   ],
   ND: [
-    { lat: 46.825905, lng: -100.778275 },
-    { lat: 46.877186, lng: -96.789803 },
+    { lat: 46.8083, lng: -100.7837 },
+    { lat: 46.8772, lng: -96.7898 },
   ],
   OH: [
-    { lat: 39.961178, lng: -82.998795 },
-    { lat: 41.499321, lng: -81.694359 },
+    { lat: 39.9612, lng: -82.9988 },
+    { lat: 41.4993, lng: -81.6944 },
   ],
   OK: [
-    { lat: 35.46756, lng: -97.516426 },
-    { lat: 36.15398, lng: -95.992775 },
+    { lat: 35.4823, lng: -97.5349 },
+    { lat: 36.1540, lng: -95.9928 },
   ],
   OR: [
-    { lat: 44.046236, lng: -123.022029 },
-    { lat: 45.505917, lng: -122.675049 },
+    { lat: 44.9429, lng: -123.0351 },
+    { lat: 45.5152, lng: -122.6784 },
   ],
   PA: [
-    { lat: 40.273191, lng: -76.886701 },
-    { lat: 39.952583, lng: -75.165222 },
+    { lat: 40.2737, lng: -76.8844 },
+    { lat: 40.4406, lng: -79.9959 },
   ],
   RI: [
-    { lat: 41.824009, lng: -71.412834 },
-    { lat: 41.580095, lng: -71.477429 },
+    { lat: 41.8236, lng: -71.4222 },
+    { lat: 41.4901, lng: -71.3128 },
   ],
   SC: [
-    { lat: 34.00071, lng: -81.034814 },
-    { lat: 32.776474, lng: -79.931051 },
+    { lat: 34.0007, lng: -81.0348 },
+    { lat: 32.7765, lng: -79.9311 },
   ],
   SD: [
-    { lat: 44.366787, lng: -100.35376 },
-    { lat: 43.544595, lng: -96.731103 },
+    { lat: 44.3668, lng: -100.3538 },
+    { lat: 43.5446, lng: -96.7311 },
   ],
   TN: [
-    { lat: 36.162663, lng: -86.781601 },
-    { lat: 35.149532, lng: -90.048981 },
+    { lat: 36.1627, lng: -86.7816 },
+    { lat: 35.1495, lng: -90.0490 },
   ],
   TX: [
-    { lat: 30.267153, lng: -97.743057 },
-    { lat: 29.760427, lng: -95.369804 },
+    { lat: 30.2672, lng: -97.7431 },
+    { lat: 29.7604, lng: -95.3698 },
   ],
   UT: [
-    { lat: 40.76078, lng: -111.891045 },
-    { lat: 37.774929, lng: -111.920414 },
+    { lat: 40.7608, lng: -111.8910 },
+    { lat: 40.2338, lng: -111.6585 },
   ],
   VT: [
-    { lat: 44.260059, lng: -72.575386 },
-    { lat: 44.475883, lng: -73.212074 },
+    { lat: 44.2601, lng: -72.5754 },
+    { lat: 44.4759, lng: -73.2121 },
   ],
   VA: [
-    { lat: 37.540726, lng: -77.43605 },
-    { lat: 36.852924, lng: -75.977982 },
+    { lat: 37.5407, lng: -77.4360 },
+    { lat: 36.8529, lng: -75.9780 },
   ],
   WA: [
-    { lat: 47.606209, lng: -122.332069 },
-    { lat: 47.252876, lng: -122.44429 },
+    { lat: 47.0379, lng: -122.9007 },
+    { lat: 47.6062, lng: -122.3321 },
   ],
   WV: [
-    { lat: 38.34982, lng: -81.632622 },
-    { lat: 39.629527, lng: -79.955896 },
+    { lat: 38.3498, lng: -81.6326 },
+    { lat: 39.2638, lng: -81.5616 },
   ],
   WI: [
-    { lat: 43.073051, lng: -89.40123 },
-    { lat: 43.038902, lng: -87.906471 },
+    { lat: 43.0731, lng: -89.4012 },
+    { lat: 44.2619, lng: -88.4154 },
   ],
   WY: [
-    { lat: 41.140259, lng: -104.820236 },
-    { lat: 44.276569, lng: -105.507391 },
+    { lat: 41.1400, lng: -104.8197 },
+    { lat: 41.3114, lng: -105.5911 },
   ],
   // Canadian Provinces
   AB: [
-    { lat: 51.044733, lng: -114.071883 },
-    { lat: 53.546124, lng: -113.493823 },
+    { lat: 53.5461, lng: -113.4938 },
+    { lat: 51.0447, lng: -114.0719 },
   ],
   BC: [
-    { lat: 49.282729, lng: -123.120738 },
-    { lat: 48.428421, lng: -123.365644 },
+    { lat: 48.4284, lng: -123.3656 },
+    { lat: 49.2827, lng: -123.1207 },
   ],
   MB: [
-    { lat: 49.895137, lng: -97.138374 },
-    { lat: 50.445211, lng: -96.823611 },
+    { lat: 49.8951, lng: -97.1384 },
+    { lat: 49.8998, lng: -97.1375 },
   ],
   NB: [
-    { lat: 45.963589, lng: -66.643115 },
-    { lat: 46.510712, lng: -67.255044 },
+    { lat: 45.9636, lng: -66.6431 },
+    { lat: 46.0878, lng: -64.7782 },
   ],
   NL: [
-    { lat: 53.135509, lng: -57.660435 },
-    { lat: 50.445211, lng: -57.1 },
+    { lat: 47.5615, lng: -52.7126 },
+    { lat: 48.5082, lng: -58.5467 },
   ],
   NS: [
-    { lat: 44.648862, lng: -63.57532 },
-    { lat: 45.010474, lng: -63.416817 },
+    { lat: 44.6488, lng: -63.5753 },
+    { lat: 44.6516, lng: -63.5827 },
   ],
   ON: [
-    { lat: 51.253775, lng: -85.323214 },
-    { lat: 43.653225, lng: -79.383186 },
+    { lat: 45.4215, lng: -75.6972 },
+    { lat: 43.6532, lng: -79.3832 },
   ],
   PE: [
-    { lat: 46.23824, lng: -63.131074 },
-    { lat: 46.492424, lng: -63.793013 },
+    { lat: 46.2382, lng: -63.1311 },
+    { lat: 46.2650, lng: -63.1200 },
   ],
   QC: [
-    { lat: 46.813878, lng: -71.20798 },
-    { lat: 45.501689, lng: -73.567256 },
+    { lat: 46.8139, lng: -71.2080 },
+    { lat: 45.5017, lng: -73.5673 },
   ],
   SK: [
-    { lat: 52.939915, lng: -106.450863 },
-    { lat: 50.445211, lng: -104.618896 },
+    { lat: 50.4452, lng: -104.6189 },
+    { lat: 52.1332, lng: -106.6700 },
   ],
   NT: [
-    { lat: 64.825544, lng: -115.82534 },
-    { lat: 61.251955, lng: -114.352482 },
+    { lat: 62.4540, lng: -114.3718 },
+    { lat: 64.8255, lng: -147.7225 },
   ],
   NU: [
-    { lat: 64.282327, lng: -76.614813 },
-    { lat: 70.299598, lng: -83.107562 },
+    { lat: 63.7467, lng: -68.5170 },
+    { lat: 64.0685, lng: -139.0684 },
   ],
   YT: [
-    { lat: 64.282327, lng: -135.0 },
-    { lat: 64.0, lng: -138.0 },
+    { lat: 60.7212, lng: -135.0568 },
+    { lat: 64.0685, lng: -139.0684 },
   ],
 };
 
-// 州名映射
+// 州名称映射
 const STATE_ABBREVIATIONS: Record<string, string> = {
   Alabama: "AL",
   Alaska: "AK",
@@ -331,6 +311,7 @@ const STATE_ABBREVIATIONS: Record<string, string> = {
   "West Virginia": "WV",
   Wisconsin: "WI",
   Wyoming: "WY",
+  // Canadian Provinces
   Alberta: "AB",
   "British Columbia": "BC",
   Manitoba: "MB",
@@ -346,16 +327,17 @@ const STATE_ABBREVIATIONS: Record<string, string> = {
   Yukon: "YT",
 };
 
-// 获取随机位置
+// 获取州内的随机位置
 function getRandomLocationInState(state: string): { lat: number; lng: number } {
-  const coordsArray = STATE_COORDINATES[state];
-  if (!coordsArray) {
-    return { lat: 39.8283, lng: -98.5795 };
+  const cities = STATE_COORDINATES[state.toUpperCase()];
+  if (!cities || cities.length === 0) {
+    // 默认返回加州坐标
+    return { lat: 34.052235, lng: -118.243683 };
   }
-  const randomCity =
-    coordsArray[Math.floor(Math.random() * coordsArray.length)];
-  const lat = randomCity.lat + (Math.random() - 0.5) * 0.1;
-  const lng = randomCity.lng + (Math.random() - 0.5) * 0.1;
+  const randomCity = cities[Math.floor(Math.random() * cities.length)];
+  // 减小随机偏移范围，提高成功率
+  const lat = randomCity.lat + (Math.random() - 0.5) * 0.02;
+  const lng = randomCity.lng + (Math.random() - 0.5) * 0.02;
   return { lat, lng };
 }
 
@@ -363,167 +345,87 @@ function getRandomLocationInState(state: string): { lat: number; lng: number } {
 function formatAddress(
   address: any,
   state: string,
-  country: Country,
-): { full: string; city: string; street: string } {
+  country: string
+): {
+  country: string;
+  state: string;
+  city: string;
+  street: string;
+  address: string;
+} {
   const stateAbbr = STATE_ABBREVIATIONS[address.state] || state;
   let formattedAddress = "";
-  let city = address.city || "";
+  let city = "";
   let street = "";
 
-  if (address.house_number && address.road && address.city) {
+  // 提取城市信息（支持多种字段）
+  city =
+    address.city ||
+    address.town ||
+    address.village ||
+    address.hamlet ||
+    address.suburb ||
+    address.municipality ||
+    address.county ||
+    "";
+
+  // 提取街道信息
+  if (address.house_number && address.road) {
     street = `${address.house_number} ${address.road}`;
-    if (country === "US") {
-      formattedAddress =
-        `${address.house_number} ${address.road}, ${address.city}, ${stateAbbr} ${address.postcode || ""}, United States`.trim();
-    } else if (country === "CA") {
-      formattedAddress =
-        `${address.house_number} ${address.road}, ${address.city}, ${stateAbbr} ${address.postcode || ""}, Canada`.trim();
+    if (city && address.postcode) {
+      formattedAddress = `${street}, ${city}, ${stateAbbr} ${address.postcode}, ${
+        country === "US" ? "United States" : "Canada"
+      }`;
+    } else {
+      formattedAddress = `${street}, ${stateAbbr}, ${
+        country === "US" ? "United States" : "Canada"
+      }`;
     }
   } else {
-    street = address.road || "";
-    formattedAddress =
-      `${address.city || ""}, ${stateAbbr} ${address.postcode || ""}, ${country === "US" ? "United States" : "Canada"}`.trim();
+    // 对于部分地址（如偏远省份）
+    if (city && address.postcode) {
+      formattedAddress = `${city}, ${stateAbbr} ${address.postcode}, ${
+        country === "US" ? "United States" : "Canada"
+      }`;
+    } else {
+      formattedAddress = `${stateAbbr}, ${
+        country === "US" ? "United States" : "Canada"
+      }`;
+    }
   }
-
-  return { full: formattedAddress, city, street };
-}
-
-// 生成随机姓名（参考 function.js）
-function getRandomName(): string {
-  const firstNames = [
-    "John",
-    "Jane",
-    "Alex",
-    "Emily",
-    "Chris",
-    "Katie",
-    "Mike",
-    "Laura",
-    "David",
-    "Sarah",
-  ];
-  const lastNames = [
-    "Smith",
-    "Johnson",
-    "Brown",
-    "Williams",
-    "Jones",
-    "Garcia",
-    "Miller",
-    "Davis",
-    "Rodriguez",
-    "Martinez",
-  ];
-  const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
-  const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
-  return `${firstName} ${lastName}`;
-}
-
-// 生成虚拟地址（不调用 API，使用本地随机生成）
-function generateVirtualAddress(state: string, country: Country): Address {
-  const streets = [
-    "Main St",
-    "Oak Ave",
-    "Park Blvd",
-    "Maple Dr",
-    "Cedar Ln",
-    "Elm St",
-    "Pine Rd",
-    "Birch Way",
-  ];
-  const cities = [
-    "Springfield",
-    "Franklin",
-    "Georgetown",
-    "Madison",
-    "Washington",
-    "Jefferson",
-    "Lincoln",
-    "Jackson",
-  ];
-
-  const streetNum = Math.floor(Math.random() * 9999) + 1;
-  const street = streets[Math.floor(Math.random() * streets.length)];
-  const city = cities[Math.floor(Math.random() * cities.length)];
-  const zipCode =
-    country === "US"
-      ? Math.floor(Math.random() * 90000) + 10000
-      : `${String.fromCharCode(65 + Math.floor(Math.random() * 26))}${String.fromCharCode(65 + Math.floor(Math.random() * 26))} ${Math.floor(Math.random() * 9)}${Math.floor(Math.random() * 9)}${String.fromCharCode(65 + Math.floor(Math.random() * 26))}${Math.floor(Math.random() * 9)}${String.fromCharCode(65 + Math.floor(Math.random() * 26))}`;
-
-  const address = `${streetNum} ${street}, ${city}, ${state} ${zipCode}, ${country === "US" ? "United States" : "Canada"}`;
 
   return {
-    name: "",
-    gender: "",
-    phone: "",
-    address,
-    state,
-    city,
-    street: `${streetNum} ${street}`,
     country,
-    type: "virtual",
+    state: stateAbbr,
+    city,
+    street,
+    address: formattedAddress,
   };
 }
 
-// 生成电话号码
-function generatePhoneNumber(country: Country, state: string): string {
-  // 简化的区号生成逻辑
-  const areaCodes: Record<string, string[]> = {
-    CA: ["213", "310", "323", "408", "415", "510", "530", "559", "562", "619"],
-    NY: ["212", "315", "347", "516", "518", "585", "607", "631", "646", "716"],
-    TX: ["210", "214", "254", "281", "325", "346", "409", "430", "432", "469"],
-    FL: ["239", "305", "321", "352", "386", "407", "561", "727", "754", "772"],
-    DE: ["302"],
-    NH: ["603"],
-    MT: ["406"],
-    OR: ["458", "503", "541", "971"],
-    AK: ["907"],
-    AB: ["403", "587", "825"],
-    BC: ["236", "250", "604", "672", "778"],
-    ON: ["226", "249", "289", "343", "365", "416", "437", "519"],
-  };
-
-  const codes = areaCodes[state] || ["000"];
-  const areaCode = codes[Math.floor(Math.random() * codes.length)];
-  const exchangeCode = Math.floor(200 + Math.random() * 700)
-    .toString()
-    .padStart(3, "0");
-  const lineNumber = Math.floor(1000 + Math.random() * 9000)
-    .toString()
-    .padStart(4, "0");
-  return `(${areaCode}) ${exchangeCode}-${lineNumber}`;
-}
-
-// 从 API 获取真实地址
-async function fetchRealAddress(
+// 获取真实地址
+export async function fetchRealAddress(
   state: string,
-  country: Country,
-  isTaxFree: boolean = false,
-): Promise<Address | null> {
-  let targetState = state;
+  country: string = "US",
+  isTaxFree: boolean = false
+): Promise<{
+  country: string;
+  state: string;
+  city: string;
+  street: string;
+  address: string;
+} | null> {
+  const remoteProvinces = ["NL", "NT", "NU", "YT"]; // 加拿大偏远省份
+  const maxAttempts = 5; // 减少尝试次数，提高效率
 
-  // 如果是免税州地址，随机选择一个免税州
-  if (isTaxFree && country === "US") {
-    targetState =
-      TAX_FREE_STATES[Math.floor(Math.random() * TAX_FREE_STATES.length)];
-  }
-
-  // 限制尝试次数，避免等待过久
-  const maxAttempts = 20; // 增加到 20 次，与 function.js 一致
   for (let i = 0; i < maxAttempts; i++) {
     try {
-      const location = getRandomLocationInState(targetState);
+      const location = getRandomLocationInState(state);
       const apiUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${location.lat}&lon=${location.lng}&zoom=18&addressdetails=1`;
 
-      // 添加请求延迟，避免请求过快（OpenStreetMap 建议每秒最多 1 个请求）
-      // 只在重试时添加延迟，第一次请求立即执行
-      if (i > 0) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-
-      // 添加超时控制（减少到 5 秒，加快响应）
+      // 添加超时控制（5秒）
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 秒超时
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
 
       const response = await fetch(apiUrl, {
         headers: {
@@ -535,124 +437,85 @@ async function fetchRealAddress(
       });
 
       clearTimeout(timeoutId);
+
+      // 处理429（速率限制）
+      if (response.status === 429) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        continue;
+      }
+
       if (!response.ok) {
-        // 如果是速率限制，等待一下再继续
-        if (response.status === 429) {
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-        }
         continue;
       }
 
       const data = await response.json();
-      // 检查 API 返回的错误
-      if (data.error) {
-        continue;
-      }
 
       if (data && data.address) {
-        if (data.address.country_code === "us" && country === "US") {
-          if (
-            data.address.house_number &&
-            data.address.road &&
-            data.address.city
-          ) {
-            const formatted = formatAddress(data.address, targetState, country);
+        const countryCode = data.address.country_code?.toLowerCase();
+        const expectedCountry = country.toLowerCase();
 
-            return {
-              name: "",
-              gender: "",
-              phone: "",
-              address: formatted.full,
-              state: targetState,
-              city: formatted.city,
-              street: formatted.street,
-              country,
-              type: isTaxFree ? "tax-free" : "real",
-            };
-          }
-        } else if (data.address.country_code === "ca" && country === "CA") {
-          if (REMOTE_PROVINCES.includes(targetState)) {
-            const formatted = formatAddress(data.address, targetState, country);
-            return {
-              name: "",
-              gender: "",
-              phone: "",
-              address: formatted.full,
-              state: targetState,
-              city: formatted.city,
-              street: formatted.street,
-              country,
-              type: "real",
-            };
-          } else if (
-            data.address.house_number &&
-            data.address.road &&
-            data.address.city
-          ) {
-            const formatted = formatAddress(data.address, targetState, country);
-            return {
-              name: "",
-              gender: "",
-              phone: "",
-              address: formatted.full,
-              state: targetState,
-              city: formatted.city,
-              street: formatted.street,
-              country,
-              type: "real",
-            };
+        if (countryCode === expectedCountry) {
+          // 对于美国地址，需要完整的地址信息
+          if (countryCode === "us") {
+            if (
+              data.address.house_number &&
+              data.address.road &&
+              (data.address.city ||
+                data.address.town ||
+                data.address.village ||
+                data.address.hamlet ||
+                data.address.suburb ||
+                data.address.municipality)
+            ) {
+              return formatAddress(data.address, state, country);
+            }
+          } else if (countryCode === "ca") {
+            // 对于偏远省份，允许部分地址
+            if (remoteProvinces.includes(state)) {
+              return formatAddress(data.address, state, country);
+            } else {
+              // 对于其他省份，需要完整地址
+              if (
+                data.address.house_number &&
+                data.address.road &&
+                (data.address.city ||
+                  data.address.town ||
+                  data.address.village ||
+                  data.address.hamlet ||
+                  data.address.suburb ||
+                  data.address.municipality)
+              ) {
+                return formatAddress(data.address, state, country);
+              }
+            }
           }
         }
       }
-    } catch (error) {
-      // 如果是超时错误，继续尝试
-      if (error instanceof Error && error.name === "AbortError") {
+    } catch (error: any) {
+      // 忽略超时错误，继续尝试
+      if (error.name === "AbortError") {
         continue;
       }
       // 其他错误也继续尝试
+    }
+
+    // 添加小延迟，避免请求过快
+    if (i < maxAttempts - 1) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
     }
   }
 
   return null;
 }
 
-// 主生成函数
-export async function generateAddress(
-  country: Country = "US",
-  state: string = "CA",
-  type: AddressType = "virtual",
-): Promise<Address> {
-  // 暂时只生成虚拟地址，不调用真实地址 API
-  return generateVirtualAddress(state, country);
-  
-  // 以下代码暂时注释，等需要真实地址时再启用
-  /*
-  if (type === "virtual") {
-    // 虚拟地址：不调用 API，快速生成
-    return generateVirtualAddress(state, country);
-  } else if (type === "tax-free") {
-    // 免税州地址：调用 API 获取真实地址
-    const address = await fetchRealAddress(state, country, true);
-    if (address) return address;
-    // 如果失败，继续尝试生成虚拟地址作为回退
-    const fallback = generateVirtualAddress(TAX_FREE_STATES[0], country);
-    return { ...fallback, type: "virtual" };
-  } else {
-    // 真实地址：调用 API 获取真实地址（对应 function.js 的逻辑）
-    const address = await fetchRealAddress(state, country, false);
-    if (address) return address;
-    // 如果失败，继续尝试生成虚拟地址作为回退
-    const fallback = generateVirtualAddress(state, country);
-    return { ...fallback, type: "virtual" };
-  }
-  */
-}
-
-// 获取所有州/省列表
-export function getStates(
-  country: Country,
-): Array<{ full: string; abbr: string }> {
-  const states = [
+// 获取所有州列表
+export function getStates(): Array<{
+  full: string;
+  abbr: string;
+  country: string;
+}> {
+  return [
+    // US States
     { full: "Alabama", abbr: "AL", country: "US" },
     { full: "Alaska", abbr: "AK", country: "US" },
     { full: "Arizona", abbr: "AZ", country: "US" },
@@ -703,6 +566,7 @@ export function getStates(
     { full: "West Virginia", abbr: "WV", country: "US" },
     { full: "Wisconsin", abbr: "WI", country: "US" },
     { full: "Wyoming", abbr: "WY", country: "US" },
+    // Canadian Provinces
     { full: "Alberta", abbr: "AB", country: "CA" },
     { full: "British Columbia", abbr: "BC", country: "CA" },
     { full: "Manitoba", abbr: "MB", country: "CA" },
@@ -717,8 +581,4 @@ export function getStates(
     { full: "Nunavut", abbr: "NU", country: "CA" },
     { full: "Yukon", abbr: "YT", country: "CA" },
   ];
-
-  return states
-    .filter((s) => s.country === country)
-    .map((s) => ({ full: s.full, abbr: s.abbr }));
 }

@@ -1,8 +1,0 @@
-User-agent: *
-Allow: /
-
-# 禁止爬取 API 路由（如果有）
-Disallow: /api/
-
-# Sitemap
-Sitemap: https://yourdomain.com/sitemap.xml
