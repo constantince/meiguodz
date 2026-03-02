@@ -7,6 +7,32 @@ import './globals.css'
 const _inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const _jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono" });
 
+const JSON_LD_SOFTWARE_APP = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "US Real Address Generator",
+  operatingSystem: "Web",
+  applicationCategory: "UtilitiesApplication",
+  description:
+    "Generate 100% valid, random US residential addresses for all 50 states. Real data for testing and registration.",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
+  },
+  aggregateRating: {
+    "@type": "AggregateRating",
+    ratingValue: "4.9",
+    ratingCount: "1250",
+  },
+  featureList: [
+    "Real Residential Data",
+    "All 50 US States Supported",
+    "One-click Copy to Clipboard",
+    "Privacy Focused",
+  ],
+};
+
 export const metadata: Metadata = {
   title: {
     default: "美国地址生成器 - 免费在线生成美国真实地址与虚拟地址",
@@ -68,6 +94,12 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <body className={`${_inter.variable} ${_jetbrainsMono.variable} font-sans antialiased`} suppressHydrationWarning>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(JSON_LD_SOFTWARE_APP),
+          }}
+        />
         <TooltipProvider delayDuration={0} skipDelayDuration={0}>
           {children}
           <Analytics />

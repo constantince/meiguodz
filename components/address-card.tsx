@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Copy, Check, MapPin, ExternalLink } from "lucide-react";
 import { useState } from "react";
-import type { GeneratedAddress } from "@/lib/address-data";
+import { US_STATES, type GeneratedAddress } from "@/lib/address-data";
 import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
@@ -77,6 +77,8 @@ export function AddressCard({ address }: AddressCardProps) {
     );
   }
 
+  const stateLabelZh = US_STATES.find((s) => s.value === address.stateCode)?.labelZh;
+
   return (
     <Card className="border border-border bg-card shadow-md overflow-hidden">
       <div className="h-1.5 bg-primary w-full" />
@@ -133,6 +135,11 @@ export function AddressCard({ address }: AddressCardProps) {
                 </div>
                 <p className="text-foreground font-medium font-mono break-words">
                   {address.state}
+                  {stateLabelZh ? (
+                    <span className="text-xs text-muted-foreground ml-1">
+                      （{stateLabelZh}）
+                    </span>
+                  ) : null}
                 </p>
               </div>
               <div>

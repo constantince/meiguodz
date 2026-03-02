@@ -189,13 +189,13 @@ function ChartTooltipContent({
       {!nestLabel ? tooltipLabel : null}
       <div className="grid gap-1.5">
         {payload?.map((item: any, index: number) => {
-          const key = `${nameKey || item.name || item.dataKey || 'value'}`
+          const key = `${nameKey || item.name || item.dataKey || 'value'}-${index}`
           const itemConfig = getPayloadConfigFromPayload(config, item, key)
           const indicatorColor = color || (item as any).payload?.fill || item.color
 
           return (
             <div
-              key={item.dataKey}
+              key={key}
               className={cn(
                 '[&>svg]:text-muted-foreground flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5',
                 indicator === 'dot' && 'items-center',
@@ -286,13 +286,13 @@ function ChartLegendContent({
         className,
       )}
     >
-      {payload?.map((item: any) => {
-        const key = `${nameKey || item.dataKey || 'value'}`
+      {payload?.map((item: any, index: number) => {
+        const key = `${nameKey || item.dataKey || item.value || 'value'}-${index}`
         const itemConfig = getPayloadConfigFromPayload(config, item, key)
 
         return (
           <div
-            key={item.value}
+            key={key}
             className={
               '[&>svg]:text-muted-foreground flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3'
             }

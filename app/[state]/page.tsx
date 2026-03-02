@@ -23,8 +23,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const stateName = STATE_NAMES[stateLower] || state.toUpperCase();
   return {
-    title: `${stateName}地址生成 - 美国地址生成器`,
-    description: `免费在线生成美国${stateName}真实地址与虚拟地址，支持美国地址生成、美国免税州地址。`,
+    title: `${stateName}地址生成器 - 免费美国${stateName}真实地址生成`,
+    description: `免费在线生成美国${stateName}真实地址与虚拟地址，支持${stateName}免税州地址生成。提供详细的街道、城市、州、邮编信息。`,
   };
 }
 

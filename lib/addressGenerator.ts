@@ -105,8 +105,11 @@ const STATE_COORDINATES: Record<string, Array<{ lat: number; lng: number }>> = {
     { lat: 38.627003, lng: -90.199402 },
   ],
   MT: [
-    { lat: 46.5891, lng: -112.0391 },
-    { lat: 45.6770, lng: -111.0429 },
+    { lat: 46.5891, lng: -112.0391 },  // Helena
+    { lat: 45.6770, lng: -111.0429 },  // Bozeman
+    { lat: 46.8721, lng: -113.9940 },  // Missoula
+    { lat: 45.7847, lng: -108.5007 },  // Billings
+    { lat: 47.5002, lng: -111.3008 },  // Great Falls
   ],
   NE: [
     { lat: 40.8136, lng: -96.7026 },
@@ -117,8 +120,10 @@ const STATE_COORDINATES: Record<string, Array<{ lat: number; lng: number }>> = {
     { lat: 36.1699, lng: -115.1398 },
   ],
   NH: [
-    { lat: 43.2081, lng: -71.5376 },
-    { lat: 42.9956, lng: -71.4548 },
+    { lat: 43.2081, lng: -71.5376 },  // Concord
+    { lat: 42.9956, lng: -71.4548 },  // Manchester
+    { lat: 43.1937, lng: -71.5724 },  // Nashua
+    { lat: 43.2220, lng: -71.5500 },  // Hooksett
   ],
   NJ: [
     { lat: 40.2206, lng: -74.7597 },
@@ -137,8 +142,11 @@ const STATE_COORDINATES: Record<string, Array<{ lat: number; lng: number }>> = {
     { lat: 35.7796, lng: -78.6382 },
   ],
   ND: [
-    { lat: 46.8083, lng: -100.7837 },
-    { lat: 46.8772, lng: -96.7898 },
+    { lat: 46.8772, lng: -96.7898 },   // Fargo
+    { lat: 46.8083, lng: -100.7837 },  // Bismarck
+    { lat: 46.8260, lng: -96.8290 },   // West Fargo
+    { lat: 48.2325, lng: -101.2963 },  // Minot
+    { lat: 47.9253, lng: -97.0329 },   // Grand Forks
   ],
   OH: [
     { lat: 39.9612, lng: -82.9988 },
@@ -149,8 +157,14 @@ const STATE_COORDINATES: Record<string, Array<{ lat: number; lng: number }>> = {
     { lat: 36.1540, lng: -95.9928 },
   ],
   OR: [
-    { lat: 44.9429, lng: -123.0351 },
-    { lat: 45.5152, lng: -122.6784 },
+    { lat: 45.5152, lng: -122.6784 },  // Portland
+    { lat: 45.5231, lng: -122.6765 },  // Portland downtown
+    { lat: 45.5400, lng: -122.6550 },  // Portland NE
+    { lat: 45.4940, lng: -122.6330 },  // Portland SE
+    { lat: 44.9429, lng: -123.0351 },  // Salem
+    { lat: 44.0521, lng: -123.0868 },  // Eugene
+    { lat: 45.4871, lng: -122.8037 },  // Beaverton
+    { lat: 45.4215, lng: -122.6765 },  // Lake Oswego
   ],
   PA: [
     { lat: 40.2737, lng: -76.8844 },
@@ -165,8 +179,12 @@ const STATE_COORDINATES: Record<string, Array<{ lat: number; lng: number }>> = {
     { lat: 32.7765, lng: -79.9311 },
   ],
   SD: [
-    { lat: 44.3668, lng: -100.3538 },
-    { lat: 43.5446, lng: -96.7311 },
+    { lat: 43.5446, lng: -96.7311 },   // Sioux Falls
+    { lat: 44.3668, lng: -100.3538 },  // Pierre
+    { lat: 44.0805, lng: -103.2310 },  // Rapid City
+    { lat: 42.7875, lng: -96.9293 },   // Vermillion
+    { lat: 44.4892, lng: -98.2018 },   // Huron
+    { lat: 45.4642, lng: -98.4865 },   // Aberdeen
   ],
   TN: [
     { lat: 36.1627, lng: -86.7816 },
@@ -181,8 +199,10 @@ const STATE_COORDINATES: Record<string, Array<{ lat: number; lng: number }>> = {
     { lat: 40.2338, lng: -111.6585 },
   ],
   VT: [
-    { lat: 44.2601, lng: -72.5754 },
-    { lat: 44.4759, lng: -73.2121 },
+    { lat: 44.2601, lng: -72.5754 },  // Montpelier
+    { lat: 44.4759, lng: -73.2121 },  // Burlington
+    { lat: 43.6106, lng: -72.9726 },  // Rutland
+    { lat: 42.8509, lng: -72.5579 },  // Brattleboro
   ],
   VA: [
     { lat: 37.5407, lng: -77.4360 },
@@ -201,8 +221,12 @@ const STATE_COORDINATES: Record<string, Array<{ lat: number; lng: number }>> = {
     { lat: 44.2619, lng: -88.4154 },
   ],
   WY: [
-    { lat: 41.1400, lng: -104.8197 },
-    { lat: 41.3114, lng: -105.5911 },
+    { lat: 41.1399, lng: -104.8202 },  // Cheyenne
+    { lat: 41.1471, lng: -104.8207 },  // Cheyenne
+    { lat: 43.0750, lng: -107.2903 },  // Casper
+    { lat: 41.5878, lng: -109.2029 },  // Rock Springs
+    { lat: 44.0169, lng: -107.9554 },  // Sheridan
+    { lat: 41.2681, lng: -110.9635 },  // Evanston
   ],
   // Canadian Provinces
   AB: [
@@ -327,17 +351,16 @@ const STATE_ABBREVIATIONS: Record<string, string> = {
   Yukon: "YT",
 };
 
-// 获取州内的随机位置
+// 获取州内的随机位置（城市中心附近，提高有门牌号地址的概率）
 function getRandomLocationInState(state: string): { lat: number; lng: number } {
   const cities = STATE_COORDINATES[state.toUpperCase()];
   if (!cities || cities.length === 0) {
-    // 默认返回加州坐标
     return { lat: 34.052235, lng: -118.243683 };
   }
   const randomCity = cities[Math.floor(Math.random() * cities.length)];
-  // 减小随机偏移范围，提高成功率
-  const lat = randomCity.lat + (Math.random() - 0.5) * 0.02;
-  const lng = randomCity.lng + (Math.random() - 0.5) * 0.02;
+  // 缩小偏移至约 1km，更集中于城市建成区
+  const lat = randomCity.lat + (Math.random() - 0.5) * 0.01;
+  const lng = randomCity.lng + (Math.random() - 0.5) * 0.01;
   return { lat, lng };
 }
 
@@ -416,66 +439,76 @@ export async function fetchRealAddress(
   address: string;
 } | null> {
   const remoteProvinces = ["NL", "NT", "NU", "YT"]; // 加拿大偏远省份
-  const maxAttempts = 5; // 减少尝试次数，提高效率
+  const maxAttempts = 8; // 增加尝试次数，提高稀疏州成功率
 
   for (let i = 0; i < maxAttempts; i++) {
     try {
       const location = getRandomLocationInState(state);
-      const apiUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${location.lat}&lon=${location.lng}&zoom=18&addressdetails=1`;
+      const zoom = 18; // 建筑级
+      console.log("[Nominatim] 入参 经纬度: lat=", location.lat, "lon=", location.lng);
 
-      // 添加超时控制（5秒）
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      const apiUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${location.lat}&lon=${location.lng}&zoom=${zoom}&addressdetails=1`;
 
-      const response = await fetch(apiUrl, {
+      // 添加超时控制（8秒）
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+        const response = await fetch(apiUrl, {
         headers: {
           "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Mozilla/5.0 (compatible; AddressGenerator/1.0; https://meiguodz.com)",
           Accept: "application/json",
         },
-        signal: controller.signal,
-      });
+          signal: controller.signal,
+        });
 
-      clearTimeout(timeoutId);
+        clearTimeout(timeoutId);
 
-      // 处理429（速率限制）
-      if (response.status === 429) {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        continue;
-      }
+        if (response.status === 429) {
+          console.log("[Nominatim] 返回: 429 限流，等待 5 秒后重试");
+          await new Promise((resolve) => setTimeout(resolve, 5000));
+          continue;
+        }
 
-      if (!response.ok) {
-        continue;
-      }
+        if (!response.ok) {
+          console.log("[Nominatim] 返回: status=", response.status, response.statusText);
+          continue;
+        }
 
-      const data = await response.json();
+        let data;
+        try {
+          data = await response.json();
+        } catch (parseErr) {
+          console.log("[Nominatim] 返回: JSON 解析失败");
+          continue;
+        }
+        const addr = data?.address ?? {};
+        const city =
+          addr.city ?? addr.town ?? addr.village ?? addr.hamlet ?? addr.suburb ?? addr.municipality ?? "";
+        console.log("[Nominatim] 返回: city=", city, "| road=", addr.road ?? "", "| state=", addr.state ?? "", "| house_number=", addr.house_number ?? "");
 
-      if (data && data.address) {
-        const countryCode = data.address.country_code?.toLowerCase();
-        const expectedCountry = country.toLowerCase();
+        if (data && data.address) {
+          const countryCode = data.address.country_code?.toLowerCase();
+          const expectedCountry = country.toLowerCase();
 
-        if (countryCode === expectedCountry) {
-          // 对于美国地址，需要完整的地址信息
-          if (countryCode === "us") {
-            if (
-              data.address.house_number &&
-              data.address.road &&
-              (data.address.city ||
-                data.address.town ||
-                data.address.village ||
-                data.address.hamlet ||
-                data.address.suburb ||
-                data.address.municipality)
-            ) {
-              return formatAddress(data.address, state, country);
-            }
-          } else if (countryCode === "ca") {
-            // 对于偏远省份，允许部分地址
-            if (remoteProvinces.includes(state)) {
-              return formatAddress(data.address, state, country);
-            } else {
-              // 对于其他省份，需要完整地址
+          if (countryCode === expectedCountry) {
+            if (countryCode === "us") {
               if (
+                data.address.house_number &&
+                data.address.road &&
+                (data.address.city ||
+                  data.address.town ||
+                  data.address.village ||
+                  data.address.hamlet ||
+                  data.address.suburb ||
+                  data.address.municipality)
+              ) {
+                return formatAddress(data.address, state, country);
+              }
+            } else if (countryCode === "ca") {
+              if (remoteProvinces.includes(state)) {
+                return formatAddress(data.address, state, country);
+              } else if (
                 data.address.house_number &&
                 data.address.road &&
                 (data.address.city ||
@@ -490,18 +523,17 @@ export async function fetchRealAddress(
             }
           }
         }
-      }
     } catch (error: any) {
-      // 忽略超时错误，继续尝试
+      console.log("[Nominatim] 返回: 请求异常", error?.name ?? "Error", error?.message ?? "");
       if (error.name === "AbortError") {
         continue;
       }
       // 其他错误也继续尝试
     }
 
-    // 添加小延迟，避免请求过快
+    // Nominatim 硬性要求 1 次/秒，每次尝试后等待 1.2 秒
     if (i < maxAttempts - 1) {
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 1200));
     }
   }
 

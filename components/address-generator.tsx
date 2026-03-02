@@ -23,9 +23,9 @@ const LABELS = {
     "\u968F\u673A\u751F\u6210\u7684\u865A\u6784\u5730\u5740\uFF0C\u4E0D\u5BF9\u5E94\u771F\u5B9E\u5730\u70B9",
   realDesc:
     "\u6765\u81EA\u4F4F\u5B85\u3001\u516C\u5171\u5EFA\u7B51\u3001\u5730\u6807\u7B49\u7684\u771F\u5B9E\u5730\u5740",
-  taxFreeLabel: "\u53EA\u9650\u514D\u7A0E\u5DDE",
-  taxFreeDesc:
-    "\u53EA\u4ECE\u514D\u7A0E\u5DDE\u751F\u6210\u5730\u5740\uFF08AK\u3001DE\u3001MT\u3001NH\u3001OR\uFF09",
+  taxFreeLabel: "仅限免税州",
+  taxFreeDescVirtual: "只从免税州生成虚拟地址（AK、DE、MT、NH、OR）",
+  taxFreeDescReal: "只从免税州生成真实地址（AK、DE、MT、NH、OR）",
   generateVirtual: "\u751F\u6210\u865A\u62DF\u5730\u5740",
   generateReal: "\u751F\u6210\u771F\u5B9E\u5730\u5740",
 };
@@ -276,7 +276,7 @@ export function AddressGenerator({ onModeChange }: AddressGeneratorProps) {
               {LABELS.taxFreeLabel}
             </label>
             <p className="text-xs text-muted-foreground">
-              {LABELS.taxFreeDesc}
+              {mode === "virtual" ? LABELS.taxFreeDescVirtual : LABELS.taxFreeDescReal}
             </p>
           </div>
         </div>

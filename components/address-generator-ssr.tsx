@@ -22,8 +22,8 @@ const LABELS = {
   realDesc:
     "来自住宅、公共建筑、地标等的真实地址",
   taxFreeLabel: "仅限免税州",
-  taxFreeDesc:
-    "只从免税州生成地址（AK、DE、MT、NH、OR）",
+  taxFreeDescVirtual: "只从免税州生成虚拟地址（AK、DE、MT、NH、OR）",
+  taxFreeDescReal: "只从免税州生成真实地址（AK、DE、MT、NH、OR）",
   generateVirtual: "生成虚拟地址",
   generateReal: "生成真实地址",
 };
@@ -132,7 +132,7 @@ export function AddressGeneratorSsr({
               {LABELS.taxFreeLabel}
             </label>
             <p className="text-xs text-muted-foreground">
-              {LABELS.taxFreeDesc}
+              {mode === "virtual" ? LABELS.taxFreeDescVirtual : LABELS.taxFreeDescReal}
             </p>
           </div>
         </div>
