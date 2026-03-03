@@ -22,24 +22,25 @@ export function StateSelector({ value, onChange, taxFreeOnly }: StateSelectorPro
 
   const optionValues = ["any", ...filteredStates.map((s) => s.value)]
   const safeValue = optionValues.includes(value) ? value : "any"
+  const anyStateLabel = taxFreeOnly ? "任意免税州（随机）" : "任意州（随机）"
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex items-center gap-3">
       <label
         htmlFor="state-selector"
-        className="text-sm font-medium text-foreground"
+        className="text-sm font-medium text-foreground shrink-0"
       >
         {"选择州"}
       </label>
       <Select value={safeValue} onValueChange={onChange}>
         <SelectTrigger
           id="state-selector"
-          className="w-full h-12 text-base bg-card border-border"
+          className="flex-1 min-w-0 h-12 text-base bg-card border-border"
         >
-          <SelectValue placeholder="任意州（随机）" />
+          <SelectValue placeholder={anyStateLabel} />
         </SelectTrigger>
         <SelectContent className="max-h-60 overflow-y-auto">
-          <SelectItem value="any">{"任意州（随机）"}</SelectItem>
+          <SelectItem value="any">{anyStateLabel}</SelectItem>
           {filteredStates.map((state) => (
             <SelectItem key={state.value} value={state.value}>
               {state.labelZh}（{state.label}）

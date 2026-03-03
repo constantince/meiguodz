@@ -86,6 +86,14 @@ export default function DisclaimerPage() {
             <Link href="/about" className="hover:text-foreground transition-colors">
               关于本站
             </Link>
+            <a
+              href="https://climate.stripe.com/hurcRu"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-foreground transition-colors"
+            >
+              环保捐助
+            </a>
           </div>
         </div>
       </footer>

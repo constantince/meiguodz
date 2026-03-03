@@ -6,10 +6,12 @@ import { HeaderBranding } from "@/components/header-branding";
 import { FaqSection } from "@/components/faq-section";
 import type { AddressMode } from "@/lib/address-data";
 import type { GeneratedAddress } from "@/lib/address-data";
+import type { VirtualIdentity } from "@/lib/identity-data";
 
 interface AddressPageClientProps {
   addressVirtual: GeneratedAddress;
   addressReal: GeneratedAddress;
+  identity: VirtualIdentity;
   initialState: string;
   initialMode: AddressMode;
   initialTaxFree: boolean;
@@ -18,6 +20,7 @@ interface AddressPageClientProps {
 export function AddressPageClient({
   addressVirtual,
   addressReal,
+  identity,
   initialState,
   initialMode,
   initialTaxFree,
@@ -43,6 +46,7 @@ export function AddressPageClient({
         <AddressGeneratorSsr
           initialAddressVirtual={addressVirtual}
           initialAddressReal={addressReal}
+          initialIdentity={identity}
           initialState={initialState}
           initialMode={initialMode}
           initialTaxFree={initialTaxFree}
@@ -62,6 +66,14 @@ export function AddressPageClient({
             </a>
             <a href="/about" className="hover:text-foreground transition-colors">
               关于本站
+            </a>
+            <a
+              href="https://climate.stripe.com/hurcRu"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-foreground transition-colors"
+            >
+              环保捐助
             </a>
           </div>
         </div>

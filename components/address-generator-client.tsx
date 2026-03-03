@@ -39,9 +39,19 @@ export const AddressGeneratorClient = forwardRef<HTMLDivElement>(
 
         <footer className="border-t border-border mt-auto">
           <div className="mx-auto max-w-2xl px-6 py-6 text-center">
-            <p className="text-xs text-muted-foreground text-balance">
+            <p className="text-xs text-muted-foreground text-balance mb-4">
               虚拟地址为随机生成，不对应真实地点。真实地址来自住宅、公共建筑与地标，仅供测试使用。
             </p>
+            <div className="flex justify-center gap-6 text-sm text-muted-foreground">
+              <a
+                href="https://climate.stripe.com/hurcRu"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-foreground transition-colors"
+              >
+                环保捐助
+              </a>
+            </div>
           </div>
         </footer>
       </div>

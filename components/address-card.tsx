@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Copy, Check, MapPin, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { US_STATES, type GeneratedAddress } from "@/lib/address-data";
+import type { VirtualIdentity } from "@/lib/identity-data";
 import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
@@ -14,7 +15,15 @@ import {
 
 interface AddressCardProps {
   address: GeneratedAddress | null;
+  identity?: VirtualIdentity | null;
 }
+
+const IDENTITY_FIELDS: { key: keyof VirtualIdentity; label: string }[] = [
+  { key: "fullName", label: "姓名" },
+  { key: "phone", label: "电话" },
+  { key: "email", label: "邮箱" },
+  { key: "dateOfBirth", label: "出生日期" },
+];
 
 function CopyButton({
   text,
@@ -58,7 +67,7 @@ function CopyButton({
   );
 }
 
-export function AddressCard({ address }: AddressCardProps) {
+export function AddressCard({ address, identity }: AddressCardProps) {
   if (!address) {
     return (
       <Card className="border-dashed border-2 bg-muted/30">
@@ -82,15 +91,15 @@ export function AddressCard({ address }: AddressCardProps) {
   return (
     <Card className="border border-border bg-card shadow-md overflow-hidden">
       <div className="h-1.5 bg-primary w-full" />
-      <CardContent className="pt-8 pb-6">
-        <div className="flex flex-col gap-6">
+      <CardContent className="pt-6 pb-5">
+        <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="rounded-full bg-primary/10 p-2">
                 <MapPin className="size-4 text-primary" />
               </div>
               <span className="text-xs font-semibold tracking-widest uppercase text-primary">
-                {"生成结果"}
+                生成结果
               </span>
             </div>
             <Badge
@@ -101,39 +110,62 @@ export function AddressCard({ address }: AddressCardProps) {
             </Badge>
           </div>
 
-          <div className="flex flex-col gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
+          <div className="flex flex-col gap-1">
+            {identity && (
+              <div className="border-b border-border pb-3 mb-2">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                  虚拟身份
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1">
+                  {IDENTITY_FIELDS.map(({ key, label }) => (
+                    <div key={key} className="py-1">
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                          {label}
+                        </p>
+                        <CopyButton text={identity[key]} label={label} />
+                      </div>
+                      <p className="text-foreground font-medium font-mono text-sm break-words">
+                        {identity[key]}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="py-1.5">
+              <div className="flex items-center gap-2 mb-0.5">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {"街道"}
+                  街道
                 </p>
                 <CopyButton text={address.street} label="街道" />
               </div>
-              <p className="text-foreground text-lg font-semibold font-mono break-words">
+              <p className="text-foreground font-medium font-mono text-sm break-words">
                 {address.street}
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 py-1.5">
               <div>
-                <div className="flex items-center gap-2 mb-1">
+                <div className="flex items-center gap-2 mb-0.5">
                   <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {"城市"}
+                    城市
                   </p>
                   <CopyButton text={address.city} label="城市" />
                 </div>
-                <p className="text-foreground font-medium font-mono break-words">
+                <p className="text-foreground font-medium font-mono text-sm break-words">
                   {address.city}
                 </p>
               </div>
               <div>
-                <div className="flex items-center gap-2 mb-1">
+                <div className="flex items-center gap-2 mb-0.5">
                   <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {"州"}
+                    州
                   </p>
                   <CopyButton text={address.state} label="州" />
                 </div>
-                <p className="text-foreground font-medium font-mono break-words">
+                <p className="text-foreground font-medium font-mono text-sm break-words">
                   {address.state}
                   {stateLabelZh ? (
                     <span className="text-xs text-muted-foreground ml-1">
@@ -143,22 +175,22 @@ export function AddressCard({ address }: AddressCardProps) {
                 </p>
               </div>
               <div>
-                <div className="flex items-center gap-2 mb-1">
+                <div className="flex items-center gap-2 mb-0.5">
                   <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {"邮编"}
+                    邮编
                   </p>
                   <CopyButton text={address.zipCode} label="邮编" />
                 </div>
-                <p className="text-foreground font-medium font-mono break-words">
+                <p className="text-foreground font-medium font-mono text-sm break-words">
                   {address.zipCode}
                 </p>
               </div>
             </div>
 
-            <div className="mt-2 rounded-lg bg-muted/50 p-4 border border-border relative group">
-              <div className="flex items-center justify-between mb-1.5">
+            <div className="rounded-lg bg-muted/50 p-3 border border-border py-1.5">
+              <div className="flex items-center gap-2 mb-0.5">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {"完整地址"}
+                  完整地址
                 </p>
                 <CopyButton text={address.fullAddress} label="完整地址" />
               </div>

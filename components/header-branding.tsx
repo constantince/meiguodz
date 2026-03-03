@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { MapPin } from "lucide-react";
 
 const isHomePage = (pathname: string) => pathname === "/" || /^\/[a-z]{2}$/.test(pathname);
 
@@ -17,9 +17,13 @@ export function HeaderBranding({ title, subtitle }: HeaderBrandingProps) {
 
   const content = (
     <>
-      <div className="rounded-lg bg-primary p-2">
-        <MapPin className="size-5 text-primary-foreground" />
-      </div>
+      <Image
+        src="/apple-touch-icon.png"
+        alt=""
+        width={40}
+        height={40}
+        className="rounded-lg shrink-0"
+      />
       <div>
         <h1 className="text-xl font-bold text-foreground tracking-tight text-balance">
           {title}

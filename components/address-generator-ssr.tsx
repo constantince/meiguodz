@@ -9,10 +9,10 @@ import { StateSelector } from "@/components/state-selector";
 import { AddressCard } from "@/components/address-card";
 import {
   TAX_FREE_STATES,
-  US_STATES,
   type GeneratedAddress,
   type AddressMode,
 } from "@/lib/address-data";
+import type { VirtualIdentity } from "@/lib/identity-data";
 
 const LABELS = {
   virtual: "虚拟地址",
@@ -22,8 +22,6 @@ const LABELS = {
   realDesc:
     "来自住宅、公共建筑、地标等的真实地址",
   taxFreeLabel: "仅限免税州",
-  taxFreeDescVirtual: "只从免税州生成虚拟地址（AK、DE、MT、NH、OR）",
-  taxFreeDescReal: "只从免税州生成真实地址（AK、DE、MT、NH、OR）",
   generateVirtual: "生成虚拟地址",
   generateReal: "生成真实地址",
 };
@@ -46,6 +44,7 @@ function buildGenerateUrl(
 interface AddressGeneratorSsrProps {
   initialAddressVirtual: GeneratedAddress;
   initialAddressReal: GeneratedAddress;
+  initialIdentity: VirtualIdentity;
   initialState: string;
   initialMode: AddressMode;
   initialTaxFree: boolean;
@@ -55,6 +54,7 @@ interface AddressGeneratorSsrProps {
 export function AddressGeneratorSsr({
   initialAddressVirtual,
   initialAddressReal,
+  initialIdentity,
   initialState,
   initialMode,
   initialTaxFree,
@@ -93,7 +93,11 @@ export function AddressGeneratorSsr({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4">
+      <div className="transition-all duration-300 opacity-100 translate-y-0">
+        <AddressCard address={displayAddress} identity={initialIdentity} />
+      </div>
+
+      <div className="flex flex-col gap-4 border-t border-border pt-6">
         <div className="flex flex-col gap-2">
           <Tabs
             value={mode}
@@ -118,30 +122,26 @@ export function AddressGeneratorSsr({
           </p>
         </div>
 
-        <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
-          <Checkbox
-            id="tax-free"
-            checked={taxFreeOnly}
-            onCheckedChange={handleTaxFreeToggle}
+        <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
+          <StateSelector
+            value={selectedState}
+            onChange={setSelectedState}
+            taxFreeOnly={taxFreeOnly}
           />
-          <div className="flex flex-col gap-0.5">
+          <div className="flex items-center gap-2 sm:pl-4 sm:border-l sm:border-border">
+            <Checkbox
+              id="tax-free"
+              checked={taxFreeOnly}
+              onCheckedChange={handleTaxFreeToggle}
+            />
             <label
               htmlFor="tax-free"
               className="text-sm font-medium leading-none cursor-pointer text-foreground"
             >
               {LABELS.taxFreeLabel}
             </label>
-            <p className="text-xs text-muted-foreground">
-              {mode === "virtual" ? LABELS.taxFreeDescVirtual : LABELS.taxFreeDescReal}
-            </p>
           </div>
         </div>
-
-        <StateSelector
-          value={selectedState}
-          onChange={setSelectedState}
-          taxFreeOnly={taxFreeOnly}
-        />
 
         <Button
           type="button"
@@ -153,10 +153,6 @@ export function AddressGeneratorSsr({
           <Sparkles className="size-5 mr-1" />
           {mode === "virtual" ? LABELS.generateVirtual : LABELS.generateReal}
         </Button>
-      </div>
-
-      <div className="transition-all duration-300 opacity-100 translate-y-0">
-        <AddressCard address={displayAddress} />
       </div>
     </div>
   );
