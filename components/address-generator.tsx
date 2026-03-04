@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
+import { useLocale } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Sparkles } from "lucide-react";
@@ -35,6 +36,7 @@ interface AddressGeneratorProps {
 }
 
 export function AddressGenerator({ onModeChange }: AddressGeneratorProps) {
+  const locale = useLocale();
   const [mode, setMode] = useState<AddressMode>("virtual");
   const [selectedState, setSelectedState] = useState("any");
   const [taxFreeOnly, setTaxFreeOnly] = useState(false);
@@ -308,7 +310,7 @@ export function AddressGenerator({ onModeChange }: AddressGeneratorProps) {
           isAnimating ? "opacity-0 translate-y-2" : "opacity-100 translate-y-0"
         }`}
       >
-        <AddressCard address={displayAddress} />
+        <AddressCard address={displayAddress} locale={locale} />
       </div>
     </div>
   );

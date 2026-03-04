@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { HeaderBranding } from "@/components/header-branding";
+import { Link } from "@/i18n/navigation";
 
 const PulldataPanel = dynamic(
   () => import("@/components/pulldata-panel").then((m) => ({ default: m.PulldataPanel })),
@@ -20,15 +21,15 @@ export const metadata: Metadata = {
   robots: "noindex, nofollow",
 };
 
-export default function PulldataPage() {
+export default async function PulldataPage() {
+  const tHeader = await getTranslations("header");
+  const tCommon = await getTranslations("common");
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="border-b border-border bg-card">
         <div className="mx-auto max-w-2xl px-6 py-5">
-          <HeaderBranding
-            title="美国地址生成器"
-            subtitle="数据拉取管理 - 定时任务控制台"
-          />
+          <HeaderBranding subtitle={tHeader("subtitlePulldata")} />
         </div>
       </header>
 
@@ -40,13 +41,16 @@ export default function PulldataPage() {
         <div className="mx-auto max-w-2xl px-6 py-6 text-center">
           <div className="flex justify-center gap-6 text-sm text-muted-foreground">
             <Link href="/" className="hover:text-foreground transition-colors">
-              返回首页
+              {tCommon("backHome")}
             </Link>
             <Link href="/disclaimer" className="hover:text-foreground transition-colors">
-              声明
+              {tCommon("disclaimer")}
             </Link>
             <Link href="/about" className="hover:text-foreground transition-colors">
-              关于本站
+              {tCommon("about")}
+            </Link>
+            <Link href="/privacy" className="hover:text-foreground transition-colors">
+              {tCommon("privacy")}
             </Link>
             <a
               href="https://climate.stripe.com/hurcRu"

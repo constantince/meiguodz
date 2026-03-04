@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Sparkles } from "lucide-react";
@@ -14,19 +15,8 @@ import {
 } from "@/lib/address-data";
 import type { VirtualIdentity } from "@/lib/identity-data";
 
-const LABELS = {
-  virtual: "虚拟地址",
-  real: "真实地址",
-  virtualDesc:
-    "随机生成的虚构地址，不对应真实地点",
-  realDesc:
-    "来自住宅、公共建筑、地标等的真实地址",
-  taxFreeLabel: "仅限免税州",
-  generateVirtual: "生成虚拟地址",
-  generateReal: "生成真实地址",
-};
-
 function buildGenerateUrl(
+  locale: string,
   state: string,
   mode: AddressMode,
   taxFreeOnly: boolean
@@ -36,12 +26,15 @@ function buildGenerateUrl(
   if (taxFreeOnly) params.set("taxFree", "1");
   if (state === "any") params.set("t", Date.now().toString());
 
-  const path = state === "any" ? "/" : `/${state.toLowerCase()}`;
+  const path = state === "any" ? "" : `/${state.toLowerCase()}`;
+  const base =
+    locale === "zh" ? path || "/" : `/${locale}${path}`;
   const query = params.toString();
-  return query ? `${path}?${query}` : path;
+  return query ? `${base}?${query}` : base;
 }
 
 interface AddressGeneratorSsrProps {
+  locale: string;
   initialAddressVirtual: GeneratedAddress;
   initialAddressReal: GeneratedAddress;
   initialIdentity: VirtualIdentity;
@@ -52,6 +45,7 @@ interface AddressGeneratorSsrProps {
 }
 
 export function AddressGeneratorSsr({
+  locale,
   initialAddressVirtual,
   initialAddressReal,
   initialIdentity,
@@ -84,17 +78,23 @@ export function AddressGeneratorSsr({
     }
   };
 
+  const t = useTranslations("generator");
+
   const handleGenerate = () => {
     const stateForUrl =
       selectedState === "any" ? "any" : selectedState.toLowerCase();
-    const url = buildGenerateUrl(stateForUrl, mode, taxFreeOnly);
+    const url = buildGenerateUrl(locale, stateForUrl, mode, taxFreeOnly);
     window.location.href = url;
   };
 
   return (
     <div className="flex flex-col gap-4">
       <div className="transition-all duration-300 opacity-100 translate-y-0">
-        <AddressCard address={displayAddress} identity={initialIdentity} />
+        <AddressCard
+          address={displayAddress}
+          identity={initialIdentity}
+          locale={locale}
+        />
       </div>
 
       <div className="flex flex-col gap-4 border-t border-border pt-6">
@@ -110,15 +110,15 @@ export function AddressGeneratorSsr({
           >
             <TabsList className="w-full grid grid-cols-2 h-12 bg-muted">
               <TabsTrigger value="virtual" className="text-base">
-                {LABELS.virtual}
+                {t("virtual")}
               </TabsTrigger>
               <TabsTrigger value="real" className="text-base">
-                {LABELS.real}
+                {t("real")}
               </TabsTrigger>
             </TabsList>
           </Tabs>
           <p className="text-xs text-muted-foreground">
-            {mode === "virtual" ? LABELS.virtualDesc : LABELS.realDesc}
+            {mode === "virtual" ? t("virtualDesc") : t("realDesc")}
           </p>
         </div>
 
@@ -127,6 +127,7 @@ export function AddressGeneratorSsr({
             value={selectedState}
             onChange={setSelectedState}
             taxFreeOnly={taxFreeOnly}
+            locale={locale}
           />
           <div className="flex items-center gap-2 sm:pl-4 sm:border-l sm:border-border">
             <Checkbox
@@ -138,7 +139,7 @@ export function AddressGeneratorSsr({
               htmlFor="tax-free"
               className="text-sm font-medium leading-none cursor-pointer text-foreground"
             >
-              {LABELS.taxFreeLabel}
+              {t("taxFreeLabel")}
             </label>
           </div>
         </div>
@@ -151,7 +152,7 @@ export function AddressGeneratorSsr({
           className="w-full h-14 text-lg font-semibold tracking-wide transition-all duration-200 active:scale-[0.98]"
         >
           <Sparkles className="size-5 mr-1" />
-          {mode === "virtual" ? LABELS.generateVirtual : LABELS.generateReal}
+          {mode === "virtual" ? t("generateVirtual") : t("generateReal")}
         </Button>
       </div>
     </div>

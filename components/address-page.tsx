@@ -4,12 +4,14 @@ import { AddressPageClient } from "@/components/address-page-client";
 import type { AddressMode } from "@/lib/address-data";
 
 interface AddressPageProps {
+  locale: string;
   stateCode?: string;
   mode?: AddressMode;
   taxFreeOnly?: boolean;
 }
 
 export async function AddressPage({
+  locale,
   stateCode,
   mode = "virtual",
   taxFreeOnly = false,
@@ -24,6 +26,7 @@ export async function AddressPage({
 
   return (
     <AddressPageClient
+      locale={locale}
       addressVirtual={addressVirtual}
       addressReal={addressReal}
       identity={identity}

@@ -1,18 +1,25 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { usePathname } from "@/i18n/navigation";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import { Link } from "@/i18n/navigation";
 
-const isHomePage = (pathname: string) => pathname === "/" || /^\/[a-z]{2}$/.test(pathname);
+const isHomePage = (pathname: string) => pathname === "/" || pathname === "";
 
-interface HeaderBrandingProps {
-  title: string;
-  subtitle: string;
-}
-
-export function HeaderBranding({ title, subtitle }: HeaderBrandingProps) {
+export function HeaderBranding({
+  title,
+  subtitle,
+}: {
+  title?: string;
+  subtitle?: string;
+} = {}) {
   const pathname = usePathname();
+  const t = useTranslations("common");
+  const displayTitle = title ?? t("siteName");
+  const displaySubtitle = subtitle ?? t("subtitle");
   const isHome = isHomePage(pathname);
 
   const content = (
@@ -26,28 +33,34 @@ export function HeaderBranding({ title, subtitle }: HeaderBrandingProps) {
       />
       <div>
         <h1 className="text-xl font-bold text-foreground tracking-tight text-balance">
-          {title}
+          {displayTitle}
         </h1>
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
+        <p className="text-sm text-muted-foreground">{displaySubtitle}</p>
       </div>
     </>
   );
 
-  if (isHome) {
-    return (
-      <div className="flex items-center gap-3 cursor-default" aria-hidden="true">
-        {content}
-      </div>
-    );
-  }
-
-  return (
+  const brandingBlock = isHome ? (
+    <div className="flex items-center gap-3 cursor-default" aria-hidden="true">
+      {content}
+    </div>
+  ) : (
     <Link
       href="/"
       className="flex items-center gap-3 hover:opacity-80 transition-opacity"
-      aria-label="返回首页"
+      aria-label={t("backHome")}
     >
       {content}
     </Link>
+  );
+
+  return (
+    <div className="flex items-center justify-between w-full">
+      {brandingBlock}
+      <div className="flex items-center gap-1">
+        <LocaleSwitcher />
+        <ThemeToggle />
+      </div>
+    </div>
   );
 }

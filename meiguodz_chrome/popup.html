@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>美国地址生成器</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup">
+    <header class="header">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">📍</span>
+        <div>
+          <h1 class="title">美国地址生成器</h1>
+          <p class="subtitle">虚拟/真实地址 · 免税州</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="card result-card" id="resultCard">
+        <div class="card-accent"></div>
+        <div class="card-body">
+          <div class="result-header">
+            <div class="result-label">
+              <span class="result-badge">生成结果</span>
+            </div>
+            <span class="badge badge-secondary" id="addressTypeBadge">虚拟地址</span>
+          </div>
+
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon">📍</div>
+            <p class="empty-title">尚未生成地址</p>
+            <p class="empty-hint">选择州并点击「生成地址」按钮</p>
+          </div>
+
+          <div class="result-content hidden" id="resultContent">
+            <div class="identity-section" id="identitySection">
+              <p class="section-label">虚拟身份</p>
+              <div class="identity-grid" id="identityGrid"></div>
+            </div>
+            <div class="field">
+              <div class="field-head">
+                <span class="field-label">街道</span>
+                <button type="button" class="btn-copy" data-copy="street" aria-label="复制街道">
+                  <span class="icon-copy"></span>
+                </button>
+              </div>
+              <p class="field-value" id="valueStreet">—</p>
+            </div>
+            <div class="row-3">
+              <div class="field">
+                <div class="field-head">
+                  <span class="field-label">城市</span>
+                  <button type="button" class="btn-copy" data-copy="city" aria-label="复制城市">
+                    <span class="icon-copy"></span>
+                  </button>
+                </div>
+                <p class="field-value" id="valueCity">—</p>
+              </div>
+              <div class="field">
+                <div class="field-head">
+                  <span class="field-label">州</span>
+                  <button type="button" class="btn-copy" data-copy="state" aria-label="复制州">
+                    <span class="icon-copy"></span>
+                  </button>
+                </div>
+                <p class="field-value" id="valueState">—</p>
+              </div>
+              <div class="field">
+                <div class="field-head">
+                  <span class="field-label">ZIP</span>
+                  <button type="button" class="btn-copy" data-copy="zipCode" aria-label="复制ZIP">
+                    <span class="icon-copy"></span>
+                  </button>
+                </div>
+                <p class="field-value" id="valueZip">—</p>
+              </div>
+            </div>
+            <div class="field">
+              <div class="field-head">
+                <span class="field-label">完整地址</span>
+                <button type="button" class="btn-copy" data-copy="fullAddress" aria-label="复制完整地址">
+                  <span class="icon-copy"></span>
+                </button>
+              </div>
+              <p class="field-value" id="valueFullAddress">—</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab active" data-mode="virtual" role="tab" aria-selected="true">虚拟地址</button>
+          <button type="button" class="tab" data-mode="real" role="tab" aria-selected="false">真实地址</button>
+        </div>
+        <div class="control-row">
+          <label class="control-label">选择州</label>
+          <select id="stateSelect" class="select" aria-label="选择州">
+            <option value="any">任意州（随机）</option>
+          </select>
+        </div>
+        <div class="control-row row-inline">
+          <label class="checkbox-label">
+            <input type="checkbox" id="taxFreeOnly" aria-label="仅限免税州" />
+            <span>仅限免税州</span>
+          </label>
+        </div>
+        <button type="button" class="btn-generate" id="btnGenerate">生成地址</button>
+      </section>
+    </main>
+
+  </div>
+  <script src="data.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Copy, Check, MapPin, ExternalLink } from "lucide-react";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { US_STATES, type GeneratedAddress } from "@/lib/address-data";
 import type { VirtualIdentity } from "@/lib/identity-data";
 import { Badge } from "@/components/ui/badge";
@@ -13,25 +14,30 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
+const IDENTITY_KEYS: (keyof VirtualIdentity)[] = [
+  "fullName",
+  "phone",
+  "email",
+  "dateOfBirth",
+];
+
 interface AddressCardProps {
   address: GeneratedAddress | null;
   identity?: VirtualIdentity | null;
+  locale: string;
 }
-
-const IDENTITY_FIELDS: { key: keyof VirtualIdentity; label: string }[] = [
-  { key: "fullName", label: "姓名" },
-  { key: "phone", label: "电话" },
-  { key: "email", label: "邮箱" },
-  { key: "dateOfBirth", label: "出生日期" },
-];
 
 function CopyButton({
   text,
   label,
+  copiedText,
+  copyTextTemplate,
   className,
 }: {
   text: string;
   label: string;
+  copiedText: string;
+  copyTextTemplate: (label: string) => string;
   className?: string;
 }) {
   const [copied, setCopied] = useState(false);
@@ -51,7 +57,7 @@ function CopyButton({
           size="icon"
           onClick={handleCopy}
           className={`h-6 w-6 hover:bg-muted ${className}`}
-          aria-label={`复制${label}`}
+          aria-label={copyTextTemplate(label)}
         >
           {copied ? (
             <Check className="size-3 text-green-500" />
@@ -61,13 +67,28 @@ function CopyButton({
         </Button>
       </TooltipTrigger>
       <TooltipContent>
-        <span>{copied ? "已复制" : `复制${label}`}</span>
+        <span>{copied ? copiedText : copyTextTemplate(label)}</span>
       </TooltipContent>
     </Tooltip>
   );
 }
 
-export function AddressCard({ address, identity }: AddressCardProps) {
+export function AddressCard({ address, identity, locale }: AddressCardProps) {
+  const t = useTranslations("addressCard");
+  const tCommon = useTranslations("common");
+
+  const identityLabels: Record<keyof VirtualIdentity, string> = {
+    fullName: t("identityFullName"),
+    phone: t("identityPhone"),
+    email: t("identityEmail"),
+    dateOfBirth: t("identityDob"),
+  };
+
+  const copyLabel = (lbl: string) =>
+    tCommon("copied") === "Copied"
+      ? `${tCommon("copy")} ${lbl}`
+      : `${tCommon("copy")}${lbl}`;
+
   if (!address) {
     return (
       <Card className="border-dashed border-2 bg-muted/30">
@@ -76,17 +97,18 @@ export function AddressCard({ address, identity }: AddressCardProps) {
             <MapPin className="size-8 text-primary" />
           </div>
           <p className="text-muted-foreground text-lg font-medium">
-            {"尚未生成地址"}
+            {t("noAddress")}
           </p>
-          <p className="text-muted-foreground/70 text-sm mt-1">
-            {"选择州并点击“生成地址”按钮"}
-          </p>
+          <p className="text-muted-foreground/70 text-sm mt-1">{t("hint")}</p>
         </CardContent>
       </Card>
     );
   }
 
-  const stateLabelZh = US_STATES.find((s) => s.value === address.stateCode)?.labelZh;
+  const stateInfo = US_STATES.find((s) => s.value === address.stateCode);
+  const stateLabelLocalized =
+    locale === "zh" ? stateInfo?.labelZh : stateInfo?.label;
+  const stateDisplay = stateLabelLocalized ?? address.state;
 
   return (
     <Card className="border border-border bg-card shadow-md overflow-hidden">
@@ -99,14 +121,14 @@ export function AddressCard({ address, identity }: AddressCardProps) {
                 <MapPin className="size-4 text-primary" />
               </div>
               <span className="text-xs font-semibold tracking-widest uppercase text-primary">
-                生成结果
+                {t("result")}
               </span>
             </div>
             <Badge
               variant={address.isReal ? "default" : "secondary"}
               className="text-xs"
             >
-              {address.isReal ? "真实地址" : "虚拟地址"}
+              {address.isReal ? t("realAddress") : t("virtualAddress")}
             </Badge>
           </div>
 
@@ -114,16 +136,21 @@ export function AddressCard({ address, identity }: AddressCardProps) {
             {identity && (
               <div className="border-b border-border pb-3 mb-2">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
-                  虚拟身份
+                  {t("virtualIdentity")}
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1">
-                  {IDENTITY_FIELDS.map(({ key, label }) => (
+                  {IDENTITY_KEYS.map((key) => (
                     <div key={key} className="py-1">
                       <div className="flex items-center gap-2 mb-0.5">
                         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                          {label}
+                          {identityLabels[key]}
                         </p>
-                        <CopyButton text={identity[key]} label={label} />
+                        <CopyButton
+                          text={identity[key]}
+                          label={identityLabels[key]}
+                          copiedText={tCommon("copied")}
+                          copyTextTemplate={copyLabel}
+                        />
                       </div>
                       <p className="text-foreground font-medium font-mono text-sm break-words">
                         {identity[key]}
@@ -137,9 +164,14 @@ export function AddressCard({ address, identity }: AddressCardProps) {
             <div className="py-1.5">
               <div className="flex items-center gap-2 mb-0.5">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  街道
+                  {t("street")}
                 </p>
-                <CopyButton text={address.street} label="街道" />
+                <CopyButton
+                  text={address.street}
+                  label={t("street")}
+                  copiedText={tCommon("copied")}
+                  copyTextTemplate={copyLabel}
+                />
               </div>
               <p className="text-foreground font-medium font-mono text-sm break-words">
                 {address.street}
@@ -150,9 +182,14 @@ export function AddressCard({ address, identity }: AddressCardProps) {
               <div>
                 <div className="flex items-center gap-2 mb-0.5">
                   <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    城市
+                    {t("city")}
                   </p>
-                  <CopyButton text={address.city} label="城市" />
+                  <CopyButton
+                    text={address.city}
+                    label={t("city")}
+                    copiedText={tCommon("copied")}
+                    copyTextTemplate={copyLabel}
+                  />
                 </div>
                 <p className="text-foreground font-medium font-mono text-sm break-words">
                   {address.city}
@@ -161,15 +198,20 @@ export function AddressCard({ address, identity }: AddressCardProps) {
               <div>
                 <div className="flex items-center gap-2 mb-0.5">
                   <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    州
+                    {t("state")}
                   </p>
-                  <CopyButton text={address.state} label="州" />
+                  <CopyButton
+                    text={address.state}
+                    label={t("state")}
+                    copiedText={tCommon("copied")}
+                    copyTextTemplate={copyLabel}
+                  />
                 </div>
                 <p className="text-foreground font-medium font-mono text-sm break-words">
-                  {address.state}
-                  {stateLabelZh ? (
+                  {stateDisplay}
+                  {address.stateCode ? (
                     <span className="text-xs text-muted-foreground ml-1">
-                      （{stateLabelZh}）
+                      （{address.stateCode}）
                     </span>
                   ) : null}
                 </p>
@@ -177,9 +219,14 @@ export function AddressCard({ address, identity }: AddressCardProps) {
               <div>
                 <div className="flex items-center gap-2 mb-0.5">
                   <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    邮编
+                    {t("zipCode")}
                   </p>
-                  <CopyButton text={address.zipCode} label="邮编" />
+                  <CopyButton
+                    text={address.zipCode}
+                    label={t("zipCode")}
+                    copiedText={tCommon("copied")}
+                    copyTextTemplate={copyLabel}
+                  />
                 </div>
                 <p className="text-foreground font-medium font-mono text-sm break-words">
                   {address.zipCode}
@@ -190,9 +237,14 @@ export function AddressCard({ address, identity }: AddressCardProps) {
             <div className="rounded-lg bg-muted/50 p-3 border border-border py-1.5">
               <div className="flex items-center gap-2 mb-0.5">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  完整地址
+                  {t("fullAddress")}
                 </p>
-                <CopyButton text={address.fullAddress} label="完整地址" />
+                <CopyButton
+                  text={address.fullAddress}
+                  label={t("fullAddress")}
+                  copiedText={tCommon("copied")}
+                  copyTextTemplate={copyLabel}
+                />
               </div>
               <p className="text-foreground font-medium font-mono text-sm leading-relaxed break-words">
                 {address.fullAddress}
@@ -204,7 +256,7 @@ export function AddressCard({ address, identity }: AddressCardProps) {
             <div className="flex items-start gap-2 text-xs text-muted-foreground bg-blue-50 dark:bg-blue-950/30 p-3 rounded-md border border-blue-100 dark:border-blue-900/50">
               <ExternalLink className="size-3.5 mt-0.5 shrink-0 text-blue-500" />
               <p>
-                此地址为真实存在的物理地址。建议在
+                {t("realAddressTip")}
                 <a
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
                     address.fullAddress,
@@ -215,7 +267,7 @@ export function AddressCard({ address, identity }: AddressCardProps) {
                 >
                   Google Maps
                 </a>
-                或
+                {t("or")}
                 <a
                   href="https://www.smarty.com/products/single-address"
                   target="_blank"
@@ -224,7 +276,7 @@ export function AddressCard({ address, identity }: AddressCardProps) {
                 >
                   USPS
                 </a>
-                上验证其准确性。
+                {t("verifyOn")}
               </p>
             </div>
           )}

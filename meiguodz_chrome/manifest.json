@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "美国地址生成器",
+  "description": "快速生成美国虚拟/真实地址与虚拟身份信息，支持免税州筛选",
+  "version": "1.0.0",
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "permissions": []
+}

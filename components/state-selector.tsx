@@ -1,28 +1,38 @@
-"use client"
+"use client";
 
+import { useTranslations } from "next-intl";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { US_STATES, TAX_FREE_STATES } from "@/lib/address-data"
+} from "@/components/ui/select";
+import { US_STATES, TAX_FREE_STATES } from "@/lib/address-data";
 
 interface StateSelectorProps {
-  value: string
-  onChange: (value: string) => void
-  taxFreeOnly?: boolean
+  value: string;
+  onChange: (value: string) => void;
+  taxFreeOnly?: boolean;
+  locale?: string;
 }
 
-export function StateSelector({ value, onChange, taxFreeOnly }: StateSelectorProps) {
+export function StateSelector({
+  value,
+  onChange,
+  taxFreeOnly,
+  locale = "zh",
+}: StateSelectorProps) {
+  const t = useTranslations("stateSelector");
   const filteredStates = taxFreeOnly
     ? US_STATES.filter((s) => TAX_FREE_STATES.includes(s.value))
-    : [...US_STATES]
+    : [...US_STATES];
 
-  const optionValues = ["any", ...filteredStates.map((s) => s.value)]
-  const safeValue = optionValues.includes(value) ? value : "any"
-  const anyStateLabel = taxFreeOnly ? "任意免税州（随机）" : "任意州（随机）"
+  const optionValues = ["any", ...filteredStates.map((s) => s.value)];
+  const safeValue = optionValues.includes(value) ? value : "any";
+  const anyStateLabel = taxFreeOnly
+    ? t("anyTaxFreeState")
+    : t("anyState");
 
   return (
     <div className="flex items-center gap-3">
@@ -30,7 +40,7 @@ export function StateSelector({ value, onChange, taxFreeOnly }: StateSelectorPro
         htmlFor="state-selector"
         className="text-sm font-medium text-foreground shrink-0"
       >
-        {"选择州"}
+        {t("label")}
       </label>
       <Select value={safeValue} onValueChange={onChange}>
         <SelectTrigger
@@ -43,7 +53,9 @@ export function StateSelector({ value, onChange, taxFreeOnly }: StateSelectorPro
           <SelectItem value="any">{anyStateLabel}</SelectItem>
           {filteredStates.map((state) => (
             <SelectItem key={state.value} value={state.value}>
-              {state.labelZh}（{state.label}）
+              {locale === "zh"
+                ? `${state.labelZh}（${state.label}）`
+                : state.label}
             </SelectItem>
           ))}
         </SelectContent>
