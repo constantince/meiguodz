@@ -1,7 +1,7 @@
 {
   "common": {
     "siteName": "美国地址生成器",
-    "subtitle": "专业的美国地址生成工具，支持生成美国真实地址、虚拟地址及免税州地址",
+    "subtitle": "支持生成美国真实地址、虚拟地址及免税州地址",
     "disclaimer": "声明",
     "about": "关于本站",
     "privacy": "隐私政策",
@@ -9,7 +9,8 @@
     "backHome": "返回首页",
     "copy": "复制",
     "copied": "已复制",
-    "generateAddress": "生成地址"
+    "generateAddress": "生成地址",
+    "chromeExtension": "Chrome 插件"
   },
   "header": {
     "subtitlePulldata": "数据拉取管理 - 定时任务控制台"

@@ -1,9 +1,11 @@
 /**
  * 美国地址生成器 - Chrome 插件弹窗逻辑
- * 与网站主体功能一致：虚拟/真实地址、州选择、免税州、虚拟身份、复制
+ * 与网站一致：优先调用接口（randomuser.me / meiguodz.com API），失败时回退本地数据
  */
 (function () {
   "use strict";
+
+  var API_BASE = "https://meiguodz.com";
 
   const US_STATES = window.US_STATES;
   const TAX_FREE_STATES = window.TAX_FREE_STATES;
@@ -85,6 +87,91 @@
     return { fullName: fullName, phone: phone, email: email, dateOfBirth: dateOfBirth };
   }
 
+  function parseRandomUserToIdentity(user) {
+    var first = (user.name && user.name.first) ? user.name.first : "Unknown";
+    var last = (user.name && user.name.last) ? user.name.last : "User";
+    var fullName = first + " " + last;
+    var phone = (user.phone || user.cell) || "";
+    var email = (user.email) || "";
+    var dobDate = (user.dob && user.dob.date) ? user.dob.date : "";
+    var dateOfBirth = dobDate.length >= 10 ? dobDate.slice(0, 10) : dobDate;
+    return { fullName: fullName, phone: phone, email: email, dateOfBirth: dateOfBirth || "1980-01-01" };
+  }
+
+  function fetchVirtualFromApi(stateCode, taxFreeOnly) {
+    var resultsCount = stateCode ? 50 : 1;
+    return fetch("https://randomuser.me/api/?nat=us&results=" + resultsCount)
+      .then(function (response) { return response.ok ? response.json() : Promise.reject(new Error("randomuser not ok")); })
+      .then(function (data) {
+        var results = data.results || [];
+        var result = null;
+        if (stateCode) {
+          var targetStateLabel = US_STATES.find(function (s) { return s.value === stateCode; });
+          targetStateLabel = targetStateLabel ? targetStateLabel.label.toLowerCase() : "";
+          if (targetStateLabel)
+            result = results.find(function (r) { return r.location && r.location.state && r.location.state.toLowerCase() === targetStateLabel; });
+        } else if (taxFreeOnly) {
+          result = results.find(function (r) {
+            if (!r.location || !r.location.state) return false;
+            var stateName = r.location.state.toLowerCase();
+            var stateObj = US_STATES.find(function (s) { return s.label.toLowerCase() === stateName; });
+            return stateObj && TAX_FREE_STATES.indexOf(stateObj.value) !== -1;
+          });
+        } else {
+          result = results[0] || null;
+        }
+        if (!result || !result.location) return null;
+        var loc = result.location;
+        var stateName = loc.state;
+        var stateObj = US_STATES.find(function (s) { return s.label.toLowerCase() === stateName.toLowerCase(); });
+        var finalStateCode = stateObj ? stateObj.value : "CA";
+        var street = (loc.street && (loc.street.number + " " + loc.street.name)) ? (loc.street.number + " " + loc.street.name) : "";
+        var address = {
+          street: street,
+          city: loc.city || "",
+          state: stateName,
+          stateCode: finalStateCode,
+          zipCode: String(loc.postcode || ""),
+          fullAddress: street + ", " + (loc.city || "") + ", " + stateName + " " + (loc.postcode || ""),
+          isReal: false
+        };
+        var identity = parseRandomUserToIdentity(result);
+        return { address: address, identity: identity };
+      })
+      .catch(function () { return null; });
+  }
+
+  function fetchRealFromApi(stateCode, taxFreeOnly) {
+    var targetState = stateCode;
+    if (!targetState) {
+      if (taxFreeOnly)
+        targetState = TAX_FREE_STATES[Math.floor(Math.random() * TAX_FREE_STATES.length)];
+      else
+        targetState = US_STATES[Math.floor(Math.random() * US_STATES.length)].value;
+    }
+    var url = API_BASE + "/api/generate/query?state=" + encodeURIComponent(targetState) + "&limit=1&random=true";
+    return fetch(url)
+      .then(function (response) { return response.ok ? response.json() : Promise.reject(new Error("api not ok")); })
+      .then(function (result) {
+        if (!result.success || !result.data || result.data.length === 0) return null;
+        var row = result.data[0];
+        var zipMatch = (row.address || "").match(/\b\d{5}(?:-\d{4})?\b/);
+        var zipCode = zipMatch ? zipMatch[0] : "";
+        var stateObj = US_STATES.find(function (s) { return s.value === row.state; });
+        var stateName = stateObj ? stateObj.label : row.state;
+        return {
+          street: row.street || "",
+          city: row.city || "",
+          state: stateName,
+          stateCode: row.state || "",
+          zipCode: zipCode,
+          fullAddress: row.address || "",
+          isReal: true
+        };
+      })
+      .catch(function () { return null; });
+  }
+
   const IDENTITY_LABELS = { fullName: "姓名", phone: "电话", email: "邮箱", dateOfBirth: "出生日期" };
 
   const emptyState = document.getElementById("emptyState");
@@ -100,10 +187,16 @@
   const valueState = document.getElementById("valueState");
   const valueZip = document.getElementById("valueZip");
   const valueFullAddress = document.getElementById("valueFullAddress");
+  const realAddressTip = document.getElementById("realAddressTip");
+  const googleMapsLink = document.getElementById("googleMapsLink");
+  const loadingOverlay = document.getElementById("loadingOverlay");
 
   let currentMode = "virtual";
   let currentAddress = null;
   let currentIdentity = null;
+  let savedAddressVirtual = null;
+  let savedAddressReal = null;
+  let savedIdentity = null;
 
   function fillStateSelect() {
     const taxFree = taxFreeOnly.checked;
@@ -119,9 +212,59 @@
     });
   }
 
+  function updateTheme(mode) {
+    var root = document.documentElement;
+    root.setAttribute("data-theme", mode);
+  }
+
+  function saveToStorage() {
+    if (typeof chrome !== "undefined" && chrome.storage) {
+      chrome.storage.local.set({
+        mode: currentMode,
+        addressVirtual: savedAddressVirtual,
+        addressReal: savedAddressReal,
+        identity: savedIdentity
+      });
+    }
+  }
+
+  function loadFromStorage(callback) {
+    if (typeof chrome !== "undefined" && chrome.storage) {
+      chrome.storage.local.get(["mode", "addressVirtual", "addressReal", "identity"], function (result) {
+        if (result.mode) currentMode = result.mode;
+        if (result.addressVirtual) savedAddressVirtual = result.addressVirtual;
+        if (result.addressReal) savedAddressReal = result.addressReal;
+        if (result.identity) savedIdentity = result.identity;
+        if (callback) callback();
+      });
+    } else {
+      if (callback) callback();
+    }
+  }
+
   function showResult(address, identity) {
     currentAddress = address;
-    currentIdentity = identity;
+    if (address.isReal) {
+      savedAddressReal = address;
+    } else {
+      savedAddressVirtual = address;
+    }
+    if (identity !== null && identity !== undefined) {
+      currentIdentity = identity;
+      savedIdentity = identity;
+    }
+    saveToStorage();
+    renderCurrentResult();
+  }
+
+  function renderCurrentResult() {
+    var address = currentMode === "real" ? savedAddressReal : savedAddressVirtual;
+    if (!address) {
+      emptyState.classList.remove("hidden");
+      resultContent.classList.add("hidden");
+      return;
+    }
+    currentAddress = address;
     emptyState.classList.add("hidden");
     resultContent.classList.remove("hidden");
     addressTypeBadge.textContent = address.isReal ? "真实地址" : "虚拟地址";
@@ -134,7 +277,7 @@
     valueFullAddress.textContent = address.fullAddress;
 
     identityGrid.innerHTML = "";
-    if (identity) {
+    if (savedIdentity) {
       identitySection.classList.remove("hidden");
       ["fullName", "phone", "email", "dateOfBirth"].forEach(function (key) {
         const div = document.createElement("div");
@@ -142,22 +285,30 @@
         const copyBtn = "<button type=\"button\" class=\"btn-copy btn-copy-identity\" data-copy-id=\"" + key + "\" aria-label=\"复制" + IDENTITY_LABELS[key] + "\"><span class=\"icon-copy\"></span></button>";
         div.innerHTML =
           "<div class=\"field-head\"><span class=\"field-label\">" + IDENTITY_LABELS[key] + "</span>" + copyBtn + "</div>" +
-          "<p class=\"field-value\">" + escapeHtml(identity[key]) + "</p>";
+          "<p class=\"field-value\">" + escapeHtml(savedIdentity[key]) + "</p>";
         identityGrid.appendChild(div);
       });
       resultContent.querySelectorAll(".btn-copy-identity").forEach(function (btn) {
         btn.addEventListener("click", function () {
           var key = btn.getAttribute("data-copy-id");
-          if (currentIdentity && key) handleCopyIdentity(key, btn);
+          if (savedIdentity && key) handleCopyIdentity(key, btn);
         });
       });
     } else {
       identitySection.classList.add("hidden");
     }
 
+    if (address.isReal && realAddressTip && googleMapsLink) {
+      realAddressTip.classList.remove("hidden");
+      googleMapsLink.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(address.fullAddress);
+    } else if (realAddressTip) {
+      realAddressTip.classList.add("hidden");
+    }
+
     document.querySelectorAll(".btn-copy").forEach(function (btn) {
       btn.classList.remove("copied");
-      btn.querySelector(".icon-copy").setAttribute("aria-label", "复制");
+      var icon = btn.querySelector(".icon-copy");
+      if (icon) icon.setAttribute("aria-label", "复制");
     });
   }
 
@@ -167,14 +318,55 @@
     return div.innerHTML;
   }
 
-  function handleGenerate() {
-    const stateCode = stateSelect.value === "any" ? undefined : stateSelect.value;
-    const taxFree = taxFreeOnly.checked;
-    const address = currentMode === "real"
-      ? generateRealAddress(stateCode, taxFree)
-      : generateVirtualAddress(stateCode, taxFree);
-    const identity = currentMode === "virtual" ? generateIdentityFallback() : null;
-    showResult(address, identity);
+  function setGenerating(loading) {
+    btnGenerate.disabled = loading;
+    btnGenerate.textContent = loading ? "生成中…" : "生成地址";
+    if (loadingOverlay) {
+      if (loading) {
+        loadingOverlay.classList.remove("hidden");
+      } else {
+        loadingOverlay.classList.add("hidden");
+      }
+    }
+  }
+
+  async function handleGenerate() {
+    var stateCode = stateSelect.value === "any" ? undefined : stateSelect.value;
+    var taxFree = taxFreeOnly.checked;
+    setGenerating(true);
+    var address = null;
+    var identity = null;
+    try {
+      if (currentMode === "virtual") {
+        var virtualResult = await fetchVirtualFromApi(stateCode, taxFree);
+        if (virtualResult) {
+          address = virtualResult.address;
+          identity = virtualResult.identity;
+        } else {
+          address = generateVirtualAddress(stateCode, taxFree);
+          identity = generateIdentityFallback();
+        }
+      } else {
+        address = await fetchRealFromApi(stateCode, taxFree);
+        if (!address) {
+          address = generateRealAddress(stateCode, taxFree);
+        }
+        identity = savedIdentity || null;
+      }
+      showResult(address, identity);
+    } catch (e) {
+      console.warn("Generate error", e);
+      if (currentMode === "virtual") {
+        address = generateVirtualAddress(stateCode, taxFree);
+        identity = generateIdentityFallback();
+      } else {
+        address = generateRealAddress(stateCode, taxFree);
+        identity = savedIdentity || null;
+      }
+      showResult(address, identity);
+    } finally {
+      setGenerating(false);
+    }
   }
 
   async function copyToClipboard(text, button) {
@@ -205,11 +397,25 @@
   }
 
   async function handleCopyIdentity(key, button) {
-    if (!currentIdentity || !currentIdentity[key]) return;
-    await copyToClipboard(currentIdentity[key], button);
+    var identityToUse = savedIdentity;
+    if (!identityToUse || !identityToUse[key]) return;
+    await copyToClipboard(identityToUse[key], button);
   }
 
   function bindUi() {
+    loadFromStorage(function () {
+      updateTheme(currentMode);
+      document.querySelectorAll(".tab").forEach(function (tab) {
+        if (tab.getAttribute("data-mode") === currentMode) {
+          tab.classList.add("active");
+          tab.setAttribute("aria-selected", "true");
+        } else {
+          tab.classList.remove("active");
+          tab.setAttribute("aria-selected", "false");
+        }
+      });
+      renderCurrentResult();
+    });
     fillStateSelect();
     taxFreeOnly.addEventListener("change", function () {
       fillStateSelect();
@@ -224,6 +430,9 @@
         tab.classList.add("active");
         tab.setAttribute("aria-selected", "true");
         currentMode = tab.getAttribute("data-mode");
+        updateTheme(currentMode);
+        saveToStorage();
+        renderCurrentResult();
       });
     });
 

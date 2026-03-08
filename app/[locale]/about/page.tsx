@@ -110,7 +110,15 @@ export default async function AboutPage({ params }: Props) {
           <p className="text-xs text-muted-foreground text-balance mb-4">
             {tFooter("disclaimerText")}
           </p>
-          <div className="flex justify-center gap-6 text-sm text-muted-foreground">
+          <div className="flex justify-center gap-6 text-sm text-muted-foreground flex-wrap">
+            <a
+              href="https://chromewebstore.google.com/detail/%E7%BE%8E%E5%9B%BD%E5%9C%B0%E5%9D%80%E7%94%9F%E6%88%90%E5%99%A8/jnjplppoebjchnioelgfpjomdlchaonc"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-foreground transition-colors font-medium"
+            >
+              {tCommon("chromeExtension")}
+            </a>
             <Link href="/disclaimer" className="hover:text-foreground transition-colors">
               {tCommon("disclaimer")}
             </Link>

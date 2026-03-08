@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="virtual">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -87,9 +87,24 @@
               </div>
               <p class="field-value" id="valueFullAddress">—</p>
             </div>
+            <div class="real-address-tip hidden" id="realAddressTip">
+              <span class="tip-icon">🔗</span>
+              <p class="tip-text">
+                此地址为真实存在的物理地址。建议在
+                <a href="#" id="googleMapsLink" target="_blank" rel="noopener noreferrer" class="tip-link">Google Maps</a>
+                或
+                <a href="https://www.smarty.com/products/single-address" target="_blank" rel="noopener noreferrer" class="tip-link">USPS</a>
+                上验证其准确性。
+              </p>
+            </div>
           </div>
         </div>
       </section>
+
+      <div class="loading-overlay hidden" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">生成中…</p>
+      </div>
 
       <section class="controls">
         <div class="tabs" role="tablist">

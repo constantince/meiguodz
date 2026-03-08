@@ -1,7 +1,7 @@
 {
   "common": {
     "siteName": "US Address Generator",
-    "subtitle": "Professional US address generator for virtual, real, and tax-free state addresses",
+    "subtitle": "For virtual, real, and tax-free state addresses generation",
     "disclaimer": "Disclaimer",
     "about": "About",
     "privacy": "Privacy Policy",
@@ -9,7 +9,8 @@
     "backHome": "Back to Home",
     "copy": "Copy",
     "copied": "Copied",
-    "generateAddress": "Generate Address"
+    "generateAddress": "Generate Address",
+    "chromeExtension": "Chrome Extension"
   },
   "header": {
     "subtitlePulldata": "Data Pull Management - Task Console"
