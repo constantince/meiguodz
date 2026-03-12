@@ -105,10 +105,14 @@ export function AddressCard({ address, identity, locale }: AddressCardProps) {
     );
   }
 
-  const stateInfo = US_STATES.find((s) => s.value === address.stateCode);
-  const stateLabelLocalized =
-    locale === "zh" ? stateInfo?.labelZh : stateInfo?.label;
-  const stateDisplay = stateLabelLocalized ?? address.state;
+  const stateCodeNormalized =
+    address.stateCode && /^[A-Za-z]{2}$/.test(address.stateCode.trim())
+      ? address.stateCode.trim().toUpperCase()
+      : null;
+  const stateInfo = stateCodeNormalized
+    ? US_STATES.find((s) => s.value === stateCodeNormalized)
+    : null;
+  const stateDisplay = stateInfo?.label ?? address.state;
 
   return (
     <Card className="border border-border bg-card shadow-md overflow-hidden">
@@ -209,9 +213,9 @@ export function AddressCard({ address, identity, locale }: AddressCardProps) {
                 </div>
                 <p className="text-foreground font-medium font-mono text-sm break-words">
                   {stateDisplay}
-                  {address.stateCode ? (
+                  {stateCodeNormalized ? (
                     <span className="text-xs text-muted-foreground ml-1">
-                      （{address.stateCode}）
+                      （{stateCodeNormalized}）
                     </span>
                   ) : null}
                 </p>
