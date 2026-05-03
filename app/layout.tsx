@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -36,6 +37,8 @@ const JSON_LD_SOFTWARE_APP = {
     "Privacy Focused",
   ],
 };
+
+const GA_MEASUREMENT_ID = "G-ZMSW40FW7C";
 
 export const metadata: Metadata = {
   title: {
@@ -104,6 +107,18 @@ export default async function RootLayout({
             __html: JSON.stringify(JSON_LD_SOFTWARE_APP),
           }}
         />
+        <Script
+          src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', '${GA_MEASUREMENT_ID}');
+          `}
+        </Script>
         <NextIntlClientProvider messages={messages}>
           <ThemeProvider
             attribute="class"
