@@ -6,74 +6,94 @@ import { usePathname } from "@/i18n/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Link } from "@/i18n/navigation";
-import { ExternalLink } from "lucide-react";
+import { ExtensionLinks } from "@/components/extension-links";
+import type { AddressRegion } from "@/lib/address-data";
+import { REGION_FLAG_EMOJI } from "@/lib/address-regions";
 
-const isHomePage = (pathname: string) => pathname === "/" || pathname === "";
+const isHomePage = (pathname: string) =>
+  pathname === "/" || pathname === "" || pathname === "/en";
 
 export function HeaderBranding({
   title,
   subtitle,
+  region,
 }: {
   title?: string;
   subtitle?: string;
+  /** 有值时在标题右侧显示对应国旗 */
+  region?: AddressRegion;
 } = {}) {
   const pathname = usePathname();
   const t = useTranslations("common");
+  const tGen = useTranslations("generator");
   const displayTitle = title ?? t("siteName");
   const displaySubtitle = subtitle ?? t("subtitle");
   const isHome = isHomePage(pathname);
+  const flagEmoji = region ? REGION_FLAG_EMOJI[region] : undefined;
+  const flagAriaLabel = region
+    ? tGen(
+        `regionOption.${region}` as
+          | "regionOption.us"
+          | "regionOption.gb"
+          | "regionOption.ca"
+          | "regionOption.au"
+          | "regionOption.de"
+          | "regionOption.fr"
+          | "regionOption.nl"
+          | "regionOption.es"
+      )
+    : undefined;
 
   const content = (
     <>
       <Image
-        src="/apple-touch-icon.png"
+        src="/logo.png"
         alt=""
-        width={40}
-        height={40}
-        className="rounded-lg shrink-0"
+        width={34}
+        height={34}
+        className="rounded-md shrink-0"
       />
-      <div>
-        <h1 className="text-xl font-bold text-foreground tracking-tight text-balance">
-          {displayTitle}
-        </h1>
-        <p className="text-sm text-muted-foreground">{displaySubtitle}</p>
+      <div className="min-w-0">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <h1 className="text-lg sm:text-xl font-bold text-foreground tracking-tight text-balance leading-tight">
+            {displayTitle}
+          </h1>
+          {flagEmoji ? (
+            <span
+              className="text-xl sm:text-2xl leading-none select-none shrink-0"
+              role="img"
+              aria-label={flagAriaLabel}
+            >
+              {flagEmoji}
+            </span>
+          ) : null}
+        </div>
+        <p className="hidden sm:block text-xs text-muted-foreground line-clamp-1">
+          {displaySubtitle}
+        </p>
       </div>
     </>
   );
 
   const brandingBlock = isHome ? (
-    <div className="flex items-center gap-3 cursor-default" aria-hidden="true">
+    <div className="flex items-center gap-2.5 cursor-default">
       {content}
     </div>
   ) : (
     <Link
       href="/"
-      className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+      className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0"
       aria-label={t("backHome")}
     >
       {content}
     </Link>
   );
 
-  const CHROME_EXTENSION_URL = "https://chromewebstore.google.com/detail/%E7%BE%8E%E5%9B%BD%E5%9C%B0%E5%9D%80%E7%94%9F%E6%88%90%E5%99%A8/jnjplppoebjchnioelgfpjomdlchaonc";
-
   return (
-    <div className="flex items-center justify-between w-full">
-      {brandingBlock}
-      <div className="flex items-center gap-1">
-        <a
-          href={CHROME_EXTENSION_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1 px-2 py-1 rounded-md hover:bg-muted transition-colors"
-          aria-label={t("chromeExtension")}
-          title={t("chromeExtension")}
-        >
-          <ExternalLink className="size-4 text-muted-foreground" />
-          <span className="text-xs text-muted-foreground hidden sm:inline">
-            {t("chromeExtension")}
-          </span>
-        </a>
+    <div className="flex items-center justify-between w-full gap-2">
+      <div className="min-w-0 flex-1">{brandingBlock}</div>
+      <div className="flex items-center gap-1 shrink-0">
+        <ExtensionLinks variant="header" />
         <LocaleSwitcher />
         <ThemeToggle />
       </div>

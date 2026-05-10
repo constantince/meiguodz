@@ -2,11 +2,12 @@
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Copy, Check, MapPin, ExternalLink } from "lucide-react";
+import { Copy, Check, MapPin, ExternalLink, CreditCard } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { US_STATES, type GeneratedAddress } from "@/lib/address-data";
 import type { VirtualIdentity } from "@/lib/identity-data";
+import type { VirtualCreditCard } from "@/lib/virtual-credit-card";
 import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
@@ -16,6 +17,8 @@ import {
 
 const IDENTITY_KEYS: (keyof VirtualIdentity)[] = [
   "fullName",
+  "gender",
+  "age",
   "phone",
   "email",
   "dateOfBirth",
@@ -24,6 +27,7 @@ const IDENTITY_KEYS: (keyof VirtualIdentity)[] = [
 interface AddressCardProps {
   address: GeneratedAddress | null;
   identity?: VirtualIdentity | null;
+  virtualCreditCard?: VirtualCreditCard | null;
   locale: string;
 }
 
@@ -73,15 +77,37 @@ function CopyButton({
   );
 }
 
-export function AddressCard({ address, identity, locale }: AddressCardProps) {
+export function AddressCard({
+  address,
+  identity,
+  virtualCreditCard,
+  locale: _locale,
+}: AddressCardProps) {
   const t = useTranslations("addressCard");
   const tCommon = useTranslations("common");
 
   const identityLabels: Record<keyof VirtualIdentity, string> = {
     fullName: t("identityFullName"),
+    gender: t("identityGender"),
+    age: t("identityAge"),
     phone: t("identityPhone"),
     email: t("identityEmail"),
     dateOfBirth: t("identityDob"),
+  };
+
+  const formatIdentityDisplayValue = (
+    key: keyof VirtualIdentity,
+    id: VirtualIdentity,
+  ): string => {
+    if (key === "gender") {
+      return id.gender === "female"
+        ? t("identityGenderFemale")
+        : t("identityGenderMale");
+    }
+    if (key === "age") {
+      return String(id.age);
+    }
+    return String(id[key]);
   };
 
   const copyLabel = (lbl: string) =>
@@ -106,13 +132,17 @@ export function AddressCard({ address, identity, locale }: AddressCardProps) {
   }
 
   const stateCodeNormalized =
-    address.stateCode && /^[A-Za-z]{2}$/.test(address.stateCode.trim())
-      ? address.stateCode.trim().toUpperCase()
+    !address.countryCode ||
+    address.countryCode === "US"
+      ? address.stateCode && /^[A-Za-z]{2}$/.test(address.stateCode.trim())
+        ? address.stateCode.trim().toUpperCase()
+        : null
       : null;
   const stateInfo = stateCodeNormalized
     ? US_STATES.find((s) => s.value === stateCodeNormalized)
     : null;
   const stateDisplay = stateInfo?.label ?? address.state;
+  const isUkAddress = address.countryCode === "GB";
 
   return (
     <Card className="border border-border bg-card shadow-md overflow-hidden">
@@ -130,34 +160,131 @@ export function AddressCard({ address, identity, locale }: AddressCardProps) {
             </div>
             <Badge
               variant={address.isReal ? "default" : "secondary"}
-              className="text-xs"
+              className="inline-flex items-center gap-1 text-xs"
             >
-              {address.isReal ? t("realAddress") : t("virtualAddress")}
+              <MapPin className="size-3" aria-hidden />
+              {address.isReal
+                ? t("realAddress")
+                : isUkAddress
+                  ? t("ukVirtualAddress")
+                  : t("virtualAddress")}
             </Badge>
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-4">
+            <div className="rounded-lg border border-sky-200/80 dark:border-sky-800/60 bg-sky-50/90 dark:bg-sky-950/35 p-4 space-y-1">
+              <div className="py-1.5">
+                <div className="flex items-center gap-2 mb-0.5">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    {t("street")}
+                  </p>
+                  <CopyButton
+                    text={address.street}
+                    label={t("street")}
+                    copiedText={tCommon("copied")}
+                    copyTextTemplate={copyLabel}
+                  />
+                </div>
+                <p className="text-foreground font-medium font-mono text-sm break-words">
+                  {address.street}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2 py-1.5">
+                <div>
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                      {t("city")}
+                    </p>
+                    <CopyButton
+                      text={address.city}
+                      label={t("city")}
+                      copiedText={tCommon("copied")}
+                      copyTextTemplate={copyLabel}
+                    />
+                  </div>
+                  <p className="text-foreground font-medium font-mono text-sm break-words">
+                    {address.city}
+                  </p>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                      {isUkAddress ? t("county") : t("state")}
+                    </p>
+                    <CopyButton
+                      text={address.state}
+                      label={isUkAddress ? t("county") : t("state")}
+                      copiedText={tCommon("copied")}
+                      copyTextTemplate={copyLabel}
+                    />
+                  </div>
+                  <p className="text-foreground font-medium font-mono text-sm break-words">
+                    {stateDisplay}
+                    {!isUkAddress && stateCodeNormalized ? (
+                      <span className="text-xs text-muted-foreground ml-1">
+                        （{stateCodeNormalized}）
+                      </span>
+                    ) : null}
+                  </p>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                      {isUkAddress ? t("postcode") : t("zipCode")}
+                    </p>
+                    <CopyButton
+                      text={address.zipCode}
+                      label={isUkAddress ? t("postcode") : t("zipCode")}
+                      copiedText={tCommon("copied")}
+                      copyTextTemplate={copyLabel}
+                    />
+                  </div>
+                  <p className="text-foreground font-medium font-mono text-sm break-words">
+                    {address.zipCode}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-md bg-background/70 dark:bg-background/40 p-3 border border-sky-200/60 dark:border-sky-800/50">
+                <div className="flex items-center gap-2 mb-0.5">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    {t("fullAddress")}
+                  </p>
+                  <CopyButton
+                    text={address.fullAddress}
+                    label={t("fullAddress")}
+                    copiedText={tCommon("copied")}
+                    copyTextTemplate={copyLabel}
+                  />
+                </div>
+                <p className="text-foreground font-medium font-mono text-sm leading-relaxed break-words">
+                  {address.fullAddress}
+                </p>
+              </div>
+            </div>
+
             {identity && (
-              <div className="border-b border-border pb-3 mb-2">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+              <div className="rounded-lg border border-violet-200/80 dark:border-violet-800/60 bg-violet-50/90 dark:bg-violet-950/35 p-4">
+                <p className="text-xs font-bold text-foreground uppercase tracking-wider mb-3">
                   {t("virtualIdentity")}
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1">
                   {IDENTITY_KEYS.map((key) => (
                     <div key={key} className="py-1">
                       <div className="flex items-center gap-2 mb-0.5">
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                        <p className="text-xs font-bold text-foreground uppercase tracking-wider">
                           {identityLabels[key]}
                         </p>
                         <CopyButton
-                          text={identity[key]}
+                          text={formatIdentityDisplayValue(key, identity)}
                           label={identityLabels[key]}
                           copiedText={tCommon("copied")}
                           copyTextTemplate={copyLabel}
                         />
                       </div>
                       <p className="text-foreground font-medium font-mono text-sm break-words">
-                        {identity[key]}
+                        {formatIdentityDisplayValue(key, identity)}
                       </p>
                     </div>
                   ))}
@@ -165,98 +292,106 @@ export function AddressCard({ address, identity, locale }: AddressCardProps) {
               </div>
             )}
 
-            <div className="py-1.5">
-              <div className="flex items-center gap-2 mb-0.5">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("street")}
-                </p>
-                <CopyButton
-                  text={address.street}
-                  label={t("street")}
-                  copiedText={tCommon("copied")}
-                  copyTextTemplate={copyLabel}
-                />
-              </div>
-              <p className="text-foreground font-medium font-mono text-sm break-words">
-                {address.street}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 py-1.5">
-              <div>
-                <div className="flex items-center gap-2 mb-0.5">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {t("city")}
-                  </p>
-                  <CopyButton
-                    text={address.city}
-                    label={t("city")}
-                    copiedText={tCommon("copied")}
-                    copyTextTemplate={copyLabel}
-                  />
+            {virtualCreditCard && (
+              <div className="rounded-lg border border-amber-200/80 dark:border-amber-900/50 bg-amber-50/90 dark:bg-amber-950/30 p-4">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <CreditCard
+                      className="size-4 text-amber-700 dark:text-amber-400 shrink-0"
+                      aria-hidden
+                    />
+                    <p className="text-xs font-bold text-foreground uppercase tracking-wider truncate">
+                      {t("virtualCreditCard")}
+                    </p>
+                  </div>
+                  <Badge variant="outline" className="text-[10px] shrink-0 border-amber-300 dark:border-amber-700">
+                    {t("virtualCreditBadge")}
+                  </Badge>
                 </div>
-                <p className="text-foreground font-medium font-mono text-sm break-words">
-                  {address.city}
-                </p>
-              </div>
-              <div>
-                <div className="flex items-center gap-2 mb-0.5">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {t("state")}
-                  </p>
-                  <CopyButton
-                    text={address.state}
-                    label={t("state")}
-                    copiedText={tCommon("copied")}
-                    copyTextTemplate={copyLabel}
-                  />
+                <div className="space-y-3">
+                  <div className="py-1">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <p className="text-xs font-bold text-foreground uppercase tracking-wider">
+                        {t("cardNumber")}
+                      </p>
+                      <CopyButton
+                        text={virtualCreditCard.numberDigits}
+                        label={t("cardNumber")}
+                        copiedText={tCommon("copied")}
+                        copyTextTemplate={copyLabel}
+                      />
+                    </div>
+                    <p className="text-foreground font-medium font-mono text-sm tracking-wide break-all">
+                      {virtualCreditCard.numberFormatted}
+                    </p>
+                  </div>
+                  <div className="py-1">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <p className="text-xs font-bold text-foreground uppercase tracking-wider">
+                        {t("cardHolder")}
+                      </p>
+                      <CopyButton
+                        text={virtualCreditCard.holderName}
+                        label={t("cardHolder")}
+                        copiedText={tCommon("copied")}
+                        copyTextTemplate={copyLabel}
+                      />
+                    </div>
+                    <p className="text-foreground font-medium font-mono text-sm break-words">
+                      {virtualCreditCard.holderName}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div>
+                      <div className="flex items-center gap-1 mb-0.5 flex-wrap">
+                        <p className="text-xs font-bold text-foreground uppercase tracking-wider">
+                          {t("cardExpiry")}
+                        </p>
+                        <CopyButton
+                          text={virtualCreditCard.expiry}
+                          label={t("cardExpiry")}
+                          copiedText={tCommon("copied")}
+                          copyTextTemplate={copyLabel}
+                        />
+                      </div>
+                      <p className="text-foreground font-medium font-mono text-sm">
+                        {virtualCreditCard.expiry}
+                      </p>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1 mb-0.5 flex-wrap">
+                        <p className="text-xs font-bold text-foreground uppercase tracking-wider">
+                          {t("cardCvv")}
+                        </p>
+                        <CopyButton
+                          text={virtualCreditCard.cvv}
+                          label={t("cardCvv")}
+                          copiedText={tCommon("copied")}
+                          copyTextTemplate={copyLabel}
+                        />
+                      </div>
+                      <p className="text-foreground font-medium font-mono text-sm">
+                        {virtualCreditCard.cvv}
+                      </p>
+                    </div>
+                    <div className="col-span-2 sm:col-span-1">
+                      <p className="text-xs font-bold text-foreground uppercase tracking-wider mb-0.5">
+                        {t("cardBrand")}
+                      </p>
+                      <p className="text-foreground font-medium text-sm">
+                        {virtualCreditCard.brand}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <p className="text-foreground font-medium font-mono text-sm break-words">
-                  {stateDisplay}
-                  {stateCodeNormalized ? (
-                    <span className="text-xs text-muted-foreground ml-1">
-                      （{stateCodeNormalized}）
-                    </span>
-                  ) : null}
+                <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
+                  {t("virtualCreditCardHint")}
                 </p>
               </div>
-              <div>
-                <div className="flex items-center gap-2 mb-0.5">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {t("zipCode")}
-                  </p>
-                  <CopyButton
-                    text={address.zipCode}
-                    label={t("zipCode")}
-                    copiedText={tCommon("copied")}
-                    copyTextTemplate={copyLabel}
-                  />
-                </div>
-                <p className="text-foreground font-medium font-mono text-sm break-words">
-                  {address.zipCode}
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-lg bg-muted/50 p-3 border border-border py-1.5">
-              <div className="flex items-center gap-2 mb-0.5">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("fullAddress")}
-                </p>
-                <CopyButton
-                  text={address.fullAddress}
-                  label={t("fullAddress")}
-                  copiedText={tCommon("copied")}
-                  copyTextTemplate={copyLabel}
-                />
-              </div>
-              <p className="text-foreground font-medium font-mono text-sm leading-relaxed break-words">
-                {address.fullAddress}
-              </p>
-            </div>
+            )}
           </div>
 
-          {address.isReal && (
+          {address.isReal && !isUkAddress && (
             <div className="flex items-start gap-2 text-xs text-muted-foreground bg-blue-50 dark:bg-blue-950/30 p-3 rounded-md border border-blue-100 dark:border-blue-900/50">
               <ExternalLink className="size-3.5 mt-0.5 shrink-0 text-blue-500" />
               <p>

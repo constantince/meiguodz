@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { ExtensionLinks } from "@/components/extension-links";
 import Image from "next/image";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LocaleSwitcher } from "@/components/locale-switcher";
@@ -34,7 +35,7 @@ export default async function DisclaimerPage({ params }: Props) {
             aria-label={tCommon("backHome")}
           >
             <Image
-              src="/apple-touch-icon.png"
+              src="/logo.png"
               alt=""
               width={40}
               height={40}
@@ -112,14 +113,7 @@ export default async function DisclaimerPage({ params }: Props) {
             {tFooter("disclaimerText")}
           </p>
           <div className="flex justify-center gap-6 text-sm text-muted-foreground flex-wrap">
-            <a
-              href="https://chromewebstore.google.com/detail/%E7%BE%8E%E5%9B%BD%E5%9C%B0%E5%9D%80%E7%94%9F%E6%88%90%E5%99%A8/jnjplppoebjchnioelgfpjomdlchaonc"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-foreground transition-colors font-medium"
-            >
-              {tCommon("chromeExtension")}
-            </a>
+            <ExtensionLinks variant="footer" />
             <Link
               href="/disclaimer"
               className="text-foreground font-medium transition-colors"
@@ -132,14 +126,6 @@ export default async function DisclaimerPage({ params }: Props) {
             <Link href="/privacy" className="hover:text-foreground transition-colors">
               {tCommon("privacy")}
             </Link>
-            <a
-              href="https://climate.stripe.com/hurcRu"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-foreground transition-colors"
-            >
-              {tCommon("donate")}
-            </a>
           </div>
         </div>
       </footer>

@@ -35,17 +35,17 @@ export function StateSelector({
     : t("anyState");
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex min-w-0 flex-1 items-center gap-2">
       <label
         htmlFor="state-selector"
-        className="text-sm font-medium text-foreground shrink-0"
+        className="shrink-0 text-sm font-medium text-foreground"
       >
         {t("label")}
       </label>
       <Select value={safeValue} onValueChange={onChange}>
         <SelectTrigger
           id="state-selector"
-          className="flex-1 min-w-0 h-12 text-base bg-card border-border"
+          className="h-10 min-w-0 flex-1 bg-card text-sm border-border"
         >
           <SelectValue placeholder={anyStateLabel} />
         </SelectTrigger>

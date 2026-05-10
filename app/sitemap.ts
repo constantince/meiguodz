@@ -1,76 +1,145 @@
 import type { MetadataRoute } from "next";
 import { US_STATES } from "@/lib/address-data";
+import { ADDRESS_REGIONS } from "@/lib/address-regions";
 
 const BASE_URL = "https://meiguodz.com";
 
+const getLocalizedUrl = (path = "") => ({
+  zh: `${BASE_URL}${path}`,
+  en: `${BASE_URL}/en${path}`,
+});
+
+const getStaticAlternates = (path = "") => {
+  const urls = getLocalizedUrl(path);
+
+  return {
+    languages: {
+      "zh-CN": urls.zh,
+      en: urls.en,
+      "x-default": urls.zh,
+    },
+  };
+};
+
+const getStateAlternates = (state: string) => {
+  const statePath = state.toLowerCase();
+
+  return {
+    languages: {
+      "zh-CN": `${BASE_URL}/us/${statePath}`,
+      en: `${BASE_URL}/en/us/${statePath}`,
+      "x-default": `${BASE_URL}/us/${statePath}`,
+    },
+  };
+};
+
+const getCountryAlternates = (slug: string) => ({
+  languages: {
+    "zh-CN": `${BASE_URL}/${slug}`,
+    en: `${BASE_URL}/en/${slug}`,
+    "x-default": `${BASE_URL}/${slug}`,
+  },
+});
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const routes: MetadataRoute.Sitemap = [];
+  const lastModified = new Date();
 
   // 默认中文（无前缀）
   routes.push({
     url: BASE_URL,
-    lastModified: new Date(),
+    lastModified,
     changeFrequency: "daily",
     priority: 1,
+    alternates: getStaticAlternates(),
   });
+  for (const region of ADDRESS_REGIONS) {
+    if (!region.routeSlug) continue;
+    routes.push({
+      url: `${BASE_URL}/${region.routeSlug}`,
+      lastModified,
+      changeFrequency: "daily",
+      priority: 0.95,
+      alternates: getCountryAlternates(region.routeSlug),
+    });
+  }
   routes.push({
     url: `${BASE_URL}/about`,
-    lastModified: new Date(),
+    lastModified,
     changeFrequency: "monthly",
     priority: 0.8,
+    alternates: getStaticAlternates("/about"),
   });
   routes.push({
     url: `${BASE_URL}/disclaimer`,
-    lastModified: new Date(),
+    lastModified,
     changeFrequency: "monthly",
     priority: 0.7,
+    alternates: getStaticAlternates("/disclaimer"),
   });
   routes.push({
     url: `${BASE_URL}/privacy`,
-    lastModified: new Date(),
+    lastModified,
     changeFrequency: "monthly",
     priority: 0.7,
+    alternates: getStaticAlternates("/privacy"),
   });
   for (const state of US_STATES) {
     routes.push({
-      url: `${BASE_URL}/${state.value.toLowerCase()}`,
-      lastModified: new Date(),
+      url: `${BASE_URL}/us/${state.value.toLowerCase()}`,
+      lastModified,
       changeFrequency: "weekly",
       priority: 0.9,
+      alternates: getStateAlternates(state.value),
     });
   }
 
   // 英文（/en 前缀）
   routes.push({
     url: `${BASE_URL}/en`,
-    lastModified: new Date(),
+    lastModified,
     changeFrequency: "daily",
     priority: 1,
+    alternates: getStaticAlternates(),
   });
+  for (const region of ADDRESS_REGIONS) {
+    if (!region.routeSlug) continue;
+    routes.push({
+      url: `${BASE_URL}/en/${region.routeSlug}`,
+      lastModified,
+      changeFrequency: "daily",
+      priority: 0.95,
+      alternates: getCountryAlternates(region.routeSlug),
+    });
+  }
   routes.push({
     url: `${BASE_URL}/en/about`,
-    lastModified: new Date(),
+    lastModified,
     changeFrequency: "monthly",
     priority: 0.8,
+    alternates: getStaticAlternates("/about"),
   });
   routes.push({
     url: `${BASE_URL}/en/disclaimer`,
-    lastModified: new Date(),
+    lastModified,
     changeFrequency: "monthly",
     priority: 0.7,
+    alternates: getStaticAlternates("/disclaimer"),
   });
   routes.push({
     url: `${BASE_URL}/en/privacy`,
-    lastModified: new Date(),
+    lastModified,
     changeFrequency: "monthly",
     priority: 0.7,
+    alternates: getStaticAlternates("/privacy"),
   });
   for (const state of US_STATES) {
     routes.push({
-      url: `${BASE_URL}/en/${state.value.toLowerCase()}`,
-      lastModified: new Date(),
+      url: `${BASE_URL}/en/us/${state.value.toLowerCase()}`,
+      lastModified,
       changeFrequency: "weekly",
       priority: 0.9,
+      alternates: getStateAlternates(state.value),
     });
   }
 

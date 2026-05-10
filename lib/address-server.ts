@@ -4,7 +4,180 @@ import {
   generateAddress,
   type GeneratedAddress,
   type AddressMode,
+  type AddressRegion,
+  type AddressCountryCode,
 } from "./address-data";
+
+import {
+  generateVirtualIdentityFallback,
+  parseRandomUserToIdentity,
+  type VirtualIdentity,
+} from "./identity-data";
+
+const RANDOM_USER_REGION_META: Record<
+  Exclude<AddressRegion, "us">,
+  {
+    nat: string;
+    countryCode: AddressCountryCode;
+    countryName: string;
+    fallback: {
+      street: string;
+      city: string;
+      state: string;
+      zipCode: string;
+    };
+  }
+> = {
+  gb: {
+    nat: "gb",
+    countryCode: "GB",
+    countryName: "United Kingdom",
+    fallback: {
+      street: "10 Downing Street",
+      city: "London",
+      state: "Greater London",
+      zipCode: "SW1A 2AA",
+    },
+  },
+  ca: {
+    nat: "ca",
+    countryCode: "CA",
+    countryName: "Canada",
+    fallback: {
+      street: "111 Wellington Street",
+      city: "Ottawa",
+      state: "Ontario",
+      zipCode: "K1A 0A6",
+    },
+  },
+  au: {
+    nat: "au",
+    countryCode: "AU",
+    countryName: "Australia",
+    fallback: {
+      street: "1 Macquarie Street",
+      city: "Sydney",
+      state: "New South Wales",
+      zipCode: "2000",
+    },
+  },
+  de: {
+    nat: "de",
+    countryCode: "DE",
+    countryName: "Germany",
+    fallback: {
+      street: "Pariser Platz 1",
+      city: "Berlin",
+      state: "Berlin",
+      zipCode: "10117",
+    },
+  },
+  fr: {
+    nat: "fr",
+    countryCode: "FR",
+    countryName: "France",
+    fallback: {
+      street: "55 Rue du Faubourg Saint-Honore",
+      city: "Paris",
+      state: "Ile-de-France",
+      zipCode: "75008",
+    },
+  },
+  nl: {
+    nat: "nl",
+    countryCode: "NL",
+    countryName: "Netherlands",
+    fallback: {
+      street: "Dam 1",
+      city: "Amsterdam",
+      state: "Noord-Holland",
+      zipCode: "1012 JS",
+    },
+  },
+  es: {
+    nat: "es",
+    countryCode: "ES",
+    countryName: "Spain",
+    fallback: {
+      street: "Plaza Mayor 1",
+      city: "Madrid",
+      state: "Comunidad de Madrid",
+      zipCode: "28012",
+    },
+  },
+};
+
+/**
+ * 多国虚拟地址 + 身份（同一条 randomuser 数据）。
+ * 注意：randomuser.me 英国需使用 nat=gb；nat=uk 会错误返回美国数据。
+ */
+export async function generateRegionalVirtualBundle(
+  region: Exclude<AddressRegion, "us">
+): Promise<{
+  address: GeneratedAddress;
+  identity: VirtualIdentity;
+}> {
+  const meta = RANDOM_USER_REGION_META[region];
+  const fallback = (): { address: GeneratedAddress; identity: VirtualIdentity } => ({
+    address: {
+      street: meta.fallback.street,
+      city: meta.fallback.city,
+      state: meta.fallback.state,
+      stateCode: meta.countryCode,
+      zipCode: meta.fallback.zipCode,
+      fullAddress: `${meta.fallback.street}, ${meta.fallback.city}, ${meta.fallback.state} ${meta.fallback.zipCode}, ${meta.countryName}`,
+      isReal: false,
+      countryCode: meta.countryCode,
+    },
+    identity: generateVirtualIdentityFallback(),
+  });
+
+  try {
+    const response = await fetch(
+      `https://randomuser.me/api/?nat=${meta.nat}&results=1`,
+      { next: { revalidate: 0 } }
+    );
+    if (!response.ok) return fallback();
+
+    const data = await response.json();
+    const user = data.results?.[0];
+    if (!user?.location) return fallback();
+
+    const location = user.location;
+    const num = location.street?.number ?? "";
+    const streetName = location.street?.name ?? "";
+    const street =
+      [String(num).trim(), String(streetName).trim()]
+        .filter(Boolean)
+        .join(" ")
+        .trim() || "High Street";
+    const city = String(location.city ?? "London").trim();
+    const county = String(location.state ?? "").trim();
+    const postcode = String(location.postcode ?? "").trim();
+    const parts = [street, city, county, postcode, meta.countryName].filter(
+      Boolean
+    );
+    const fullAddress = parts.join(", ");
+
+    return {
+      address: {
+        street,
+        city,
+        state: county || "—",
+        stateCode: meta.countryCode,
+        zipCode: postcode,
+        fullAddress,
+        isReal: false,
+        countryCode: meta.countryCode,
+      },
+      identity: parseRandomUserToIdentity(user),
+    };
+  } catch {
+    return fallback();
+  }
+}
+
+export const generateUkVirtualBundle = () => generateRegionalVirtualBundle("gb");
 
 /**
  * Server-side virtual address generation (fetch from randomuser.me)

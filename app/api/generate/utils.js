@@ -3,6 +3,16 @@
 
 import { neon } from "@neondatabase/serverless";
 
+const isPostgresConnectionString = (value) => {
+  if (!value || typeof value !== "string") {
+    return false;
+  }
+  const trimmed = value.trim();
+  return (
+    trimmed.startsWith("postgresql://") || trimmed.startsWith("postgres://")
+  );
+};
+
 // 获取数据库连接字符串的辅助函数
 export function getDatabaseUrl() {
   const possibleKeys = [
@@ -14,12 +24,8 @@ export function getDatabaseUrl() {
 
   for (const key of possibleKeys) {
     const value = process.env[key];
-    if (
-      value &&
-      typeof value === "string" &&
-      value.startsWith("postgresql://")
-    ) {
-      return value;
+    if (isPostgresConnectionString(value)) {
+      return value.trim();
     }
   }
 

@@ -25,6 +25,25 @@
     return arr[Math.floor(Math.random() * arr.length)];
   }
 
+  function computeAgeFromIsoDate(isoDate) {
+    if (!isoDate || isoDate.length < 10) return 40;
+    var y = parseInt(isoDate.slice(0, 4), 10);
+    var m = parseInt(isoDate.slice(5, 7), 10);
+    var d = parseInt(isoDate.slice(8, 10), 10);
+    if (!y || !m || !d) return 40;
+    var birth = new Date(y, m - 1, d);
+    if (isNaN(birth.getTime())) return 40;
+    var today = new Date();
+    var age = today.getFullYear() - birth.getFullYear();
+    var monthDiff = today.getMonth() - birth.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+      age -= 1;
+    }
+    if (age < 0) return 0;
+    if (age > 120) return 120;
+    return age;
+  }
+
   function generateVirtualAddress(stateCode, taxFreeOnly) {
     let pool = US_STATES.slice();
     if (taxFreeOnly) pool = pool.filter(function (s) { return TAX_FREE_STATES.indexOf(s.value) !== -1; });
@@ -72,6 +91,7 @@
     const firstName = randomElement(FIRST_NAMES);
     const lastName = randomElement(LAST_NAMES);
     const fullName = firstName + " " + lastName;
+    const gender = Math.random() < 0.5 ? "male" : "female";
     const areaCode = randomInt(200, 999);
     const prefix = randomInt(200, 999);
     const lineNumber = randomInt(1000, 9999);
@@ -84,7 +104,24 @@
     const daysInMonth = new Date(year, month, 0).getDate();
     const day = randomInt(1, daysInMonth);
     const dateOfBirth = year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
-    return { fullName: fullName, phone: phone, email: email, dateOfBirth: dateOfBirth };
+    const age = computeAgeFromIsoDate(dateOfBirth);
+    return { fullName: fullName, gender: gender, age: age, phone: phone, email: email, dateOfBirth: dateOfBirth };
+  }
+
+  function formatIdentityField(key, id) {
+    if (!id) return "";
+    if (key === "gender") {
+      if (id.gender === "female") return "女";
+      if (id.gender === "male") return "男";
+      return "—";
+    }
+    if (key === "age") {
+      if (typeof id.age === "number" && isFinite(id.age)) return String(id.age);
+      if (id.dateOfBirth) return String(computeAgeFromIsoDate(id.dateOfBirth));
+      return "—";
+    }
+    var v = id[key];
+    return v == null ? "" : String(v);
   }
 
   function parseRandomUserToIdentity(user) {
@@ -95,7 +132,13 @@
     var email = (user.email) || "";
     var dobDate = (user.dob && user.dob.date) ? user.dob.date : "";
     var dateOfBirth = dobDate.length >= 10 ? dobDate.slice(0, 10) : dobDate;
-    return { fullName: fullName, phone: phone, email: email, dateOfBirth: dateOfBirth || "1980-01-01" };
+    var dobNorm = dateOfBirth || "1980-01-01";
+    var apiAge = user.dob && typeof user.dob.age === "number" ? user.dob.age : null;
+    var age = apiAge != null && isFinite(apiAge)
+      ? Math.max(0, Math.min(120, Math.floor(apiAge)))
+      : computeAgeFromIsoDate(dobNorm);
+    var gender = user.gender === "female" ? "female" : "male";
+    return { fullName: fullName, gender: gender, age: age, phone: phone, email: email, dateOfBirth: dobNorm };
   }
 
   function fetchVirtualFromApi(stateCode, taxFreeOnly) {
@@ -172,7 +215,16 @@
       .catch(function () { return null; });
   }
 
-  const IDENTITY_LABELS = { fullName: "姓名", phone: "电话", email: "邮箱", dateOfBirth: "出生日期" };
+  const IDENTITY_LABELS = {
+    fullName: "姓名",
+    gender: "性别",
+    age: "年龄",
+    phone: "电话",
+    email: "邮箱",
+    dateOfBirth: "出生日期"
+  };
+
+  const IDENTITY_FIELD_KEYS = ["fullName", "gender", "age", "phone", "email", "dateOfBirth"];
 
   const emptyState = document.getElementById("emptyState");
   const resultContent = document.getElementById("resultContent");
@@ -279,13 +331,14 @@
     identityGrid.innerHTML = "";
     if (savedIdentity) {
       identitySection.classList.remove("hidden");
-      ["fullName", "phone", "email", "dateOfBirth"].forEach(function (key) {
+      IDENTITY_FIELD_KEYS.forEach(function (key) {
         const div = document.createElement("div");
         div.className = "identity-item";
+        var displayVal = formatIdentityField(key, savedIdentity);
         const copyBtn = "<button type=\"button\" class=\"btn-copy btn-copy-identity\" data-copy-id=\"" + key + "\" aria-label=\"复制" + IDENTITY_LABELS[key] + "\"><span class=\"icon-copy\"></span></button>";
         div.innerHTML =
           "<div class=\"field-head\"><span class=\"field-label\">" + IDENTITY_LABELS[key] + "</span>" + copyBtn + "</div>" +
-          "<p class=\"field-value\">" + escapeHtml(savedIdentity[key]) + "</p>";
+          "<p class=\"field-value\">" + escapeHtml(displayVal) + "</p>";
         identityGrid.appendChild(div);
       });
       resultContent.querySelectorAll(".btn-copy-identity").forEach(function (btn) {
@@ -398,8 +451,10 @@
 
   async function handleCopyIdentity(key, button) {
     var identityToUse = savedIdentity;
-    if (!identityToUse || !identityToUse[key]) return;
-    await copyToClipboard(identityToUse[key], button);
+    if (!identityToUse) return;
+    var text = formatIdentityField(key, identityToUse);
+    if (!text) return;
+    await copyToClipboard(text, button);
   }
 
   function bindUi() {

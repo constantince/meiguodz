@@ -4,7 +4,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Copy, Check, User } from "lucide-react";
 import { useState } from "react";
-import type { VirtualIdentity } from "@/lib/identity-data";
+import {
+  type VirtualIdentity,
+  computeAgeFromIsoDate,
+} from "@/lib/identity-data";
 import {
   Tooltip,
   TooltipContent,
@@ -57,8 +60,28 @@ function CopyButton({
   );
 }
 
+const formatIdentityField = (
+  key: keyof VirtualIdentity,
+  id: VirtualIdentity,
+): string => {
+  if (key === "gender") {
+    if (id.gender === "female") return "女";
+    if (id.gender === "male") return "男";
+    return "—";
+  }
+  if (key === "age") {
+    if (typeof id.age === "number" && Number.isFinite(id.age)) {
+      return String(id.age);
+    }
+    return String(computeAgeFromIsoDate(id.dateOfBirth));
+  }
+  return String(id[key]);
+};
+
 const FIELDS: { key: keyof VirtualIdentity; label: string }[] = [
   { key: "fullName", label: "姓名" },
+  { key: "gender", label: "性别" },
+  { key: "age", label: "年龄" },
   { key: "phone", label: "电话" },
   { key: "email", label: "邮箱" },
   { key: "dateOfBirth", label: "出生日期" },
@@ -104,10 +127,13 @@ export function IdentityCard({ identity }: IdentityCardProps) {
                   <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     {label}
                   </p>
-                  <CopyButton text={identity[key]} label={label} />
+                  <CopyButton
+                    text={formatIdentityField(key, identity)}
+                    label={label}
+                  />
                 </div>
                 <p className="text-foreground font-medium font-mono break-words">
-                  {identity[key]}
+                  {formatIdentityField(key, identity)}
                 </p>
               </div>
             ))}

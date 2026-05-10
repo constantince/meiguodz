@@ -4,20 +4,36 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { AddressGeneratorSsr } from "@/components/address-generator-ssr";
 import { HeaderBranding } from "@/components/header-branding";
+import { TopRegionSelector } from "@/components/top-region-selector";
 import { FaqSection } from "@/components/faq-section";
 import { Link } from "@/i18n/navigation";
-import type { AddressMode } from "@/lib/address-data";
+import { ExtensionLinks } from "@/components/extension-links";
+import type { AddressMode, AddressRegion } from "@/lib/address-data";
 import type { GeneratedAddress } from "@/lib/address-data";
 import type { VirtualIdentity } from "@/lib/identity-data";
+import type { VirtualCreditCard } from "@/lib/virtual-credit-card";
+import type { CountryPageContent } from "@/lib/country-page-content";
 
 interface AddressPageClientProps {
   locale: string;
   addressVirtual: GeneratedAddress;
   addressReal: GeneratedAddress;
   identity: VirtualIdentity;
+  virtualCreditCard: VirtualCreditCard;
   initialState: string;
   initialMode: AddressMode;
   initialTaxFree: boolean;
+  addressRegion?: AddressRegion;
+  /** 美国州落地页：生成器使用紧凑布局（顶部国家选择始终显示） */
+  hideRegionSelector?: boolean;
+  headerTitle?: string;
+  headerSubtitle?: string;
+  /** 有州简介时隐藏首页的「常见问题」，只显示简介 */
+  stateIntroOnly?: boolean;
+  stateSpotlight?: string;
+  stateSpotlightTitle?: string;
+  stateSpotlightWikiHref?: string;
+  countryContent?: CountryPageContent;
 }
 
 export function AddressPageClient({
@@ -25,38 +41,71 @@ export function AddressPageClient({
   addressVirtual,
   addressReal,
   identity,
+  virtualCreditCard,
   initialState,
   initialMode,
   initialTaxFree,
+  addressRegion = "us",
+  hideRegionSelector = false,
+  headerTitle,
+  headerSubtitle,
+  stateIntroOnly = false,
+  stateSpotlight,
+  stateSpotlightTitle,
+  stateSpotlightWikiHref,
+  countryContent,
 }: AddressPageClientProps) {
-  const [theme, setTheme] = useState<AddressMode>(initialMode);
+  const [mode, setMode] = useState<AddressMode>(initialMode);
   const t = useTranslations("common");
   const tFooter = useTranslations("footer");
 
   return (
     <div
-      data-theme={theme}
+      data-theme={mode}
       className="min-h-screen bg-background flex flex-col"
       suppressHydrationWarning
     >
       <header className="border-b border-border bg-card">
-        <div className="mx-auto max-w-2xl px-6 py-5">
-          <HeaderBranding />
+        <div className="mx-auto max-w-2xl px-4 sm:px-6 py-3 space-y-3">
+          <HeaderBranding
+            title={headerTitle}
+            subtitle={headerSubtitle}
+            region={addressRegion}
+          />
+          <TopRegionSelector
+            locale={locale}
+            currentRegion={addressRegion}
+            currentMode={mode}
+            onModeChange={setMode}
+          />
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl w-full px-6 py-10 flex-1">
+      <main className="mx-auto max-w-2xl w-full px-4 sm:px-6 py-4 sm:py-6 flex-1">
         <AddressGeneratorSsr
           locale={locale}
           initialAddressVirtual={addressVirtual}
           initialAddressReal={addressReal}
           initialIdentity={identity}
+          initialVirtualCreditCard={virtualCreditCard}
           initialState={initialState}
-          initialMode={initialMode}
           initialTaxFree={initialTaxFree}
-          onModeChange={setTheme}
+          initialAddressRegion={addressRegion}
+          hideRegionSelector={hideRegionSelector}
+          currentMode={mode}
         />
-        <FaqSection />
+        <FaqSection
+          introOnly={stateIntroOnly}
+          stateSpotlight={stateSpotlight}
+          stateSpotlightTitle={stateSpotlightTitle}
+          stateSpotlightWikiHref={stateSpotlightWikiHref}
+          countryIntroTitle={countryContent?.title}
+          countryIntro={countryContent?.intro}
+          countryFactsTitle={countryContent?.factsTitle}
+          countryFacts={countryContent?.facts}
+          countryFaqItems={countryContent?.faqs}
+          countryWikipediaHref={countryContent?.wikipediaZhHref}
+        />
       </main>
 
       <footer className="border-t border-border mt-auto">
@@ -64,15 +113,8 @@ export function AddressPageClient({
           <p className="text-xs text-muted-foreground text-balance mb-4">
             {tFooter("disclaimerText")}
           </p>
-          <div className="flex justify-center gap-6 text-sm text-muted-foreground flex-wrap">
-            <a
-              href="https://chromewebstore.google.com/detail/%E7%BE%8E%E5%9B%BD%E5%9C%B0%E5%9D%80%E7%94%9F%E6%88%90%E5%99%A8/jnjplppoebjchnioelgfpjomdlchaonc"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-foreground transition-colors font-medium"
-            >
-              {t("chromeExtension")}
-            </a>
+          <div className="flex justify-center gap-6 text-sm text-muted-foreground flex-wrap items-center">
+            <ExtensionLinks variant="footer" />
             <Link
               href="/disclaimer"
               className="hover:text-foreground transition-colors"
@@ -91,14 +133,6 @@ export function AddressPageClient({
             >
               {t("privacy")}
             </Link>
-            <a
-              href="https://climate.stripe.com/hurcRu"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-foreground transition-colors"
-            >
-              {t("donate")}
-            </a>
           </div>
         </div>
       </footer>

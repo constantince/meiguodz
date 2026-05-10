@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import { getTranslations } from "next-intl/server";
 import { HeaderBranding } from "@/components/header-branding";
 import { Link } from "@/i18n/navigation";
+import { ExtensionLinks } from "@/components/extension-links";
 
 const PulldataPanel = dynamic(
   () => import("@/components/pulldata-panel").then((m) => ({ default: m.PulldataPanel })),
@@ -17,7 +18,7 @@ const PulldataPanel = dynamic(
 
 export const metadata: Metadata = {
   title: "数据拉取管理",
-  description: "美国地址生成器 - 定时任务管理后台",
+  description: "虚拟地址与身份生成站点 - 定时任务管理后台",
   robots: "noindex, nofollow",
 };
 
@@ -40,14 +41,7 @@ export default async function PulldataPage() {
       <footer className="border-t border-border mt-auto">
         <div className="mx-auto max-w-2xl px-6 py-6 text-center">
           <div className="flex justify-center gap-6 text-sm text-muted-foreground flex-wrap">
-            <a
-              href="https://chromewebstore.google.com/detail/%E7%BE%8E%E5%9B%BD%E5%9C%B0%E5%9D%80%E7%94%9F%E6%88%90%E5%99%A8/jnjplppoebjchnioelgfpjomdlchaonc"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-foreground transition-colors font-medium"
-            >
-              {tCommon("chromeExtension")}
-            </a>
+            <ExtensionLinks variant="footer" />
             <Link href="/" className="hover:text-foreground transition-colors">
               {tCommon("backHome")}
             </Link>
@@ -60,14 +54,6 @@ export default async function PulldataPage() {
             <Link href="/privacy" className="hover:text-foreground transition-colors">
               {tCommon("privacy")}
             </Link>
-            <a
-              href="https://climate.stripe.com/hurcRu"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-foreground transition-colors"
-            >
-              环保捐助
-            </a>
           </div>
         </div>
       </footer>

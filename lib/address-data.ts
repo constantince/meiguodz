@@ -58,6 +58,8 @@ export const TAX_FREE_STATES: USState[] = ["AK", "DE", "MT", "NH", "OR"]
 
 export type AddressMode = "virtual" | "real"
 
+export type AddressCountryCode = "US" | "GB" | "CA" | "AU" | "DE" | "FR" | "NL" | "ES"
+
 export interface GeneratedAddress {
   street: string
   city: string
@@ -66,7 +68,11 @@ export interface GeneratedAddress {
   zipCode: string
   fullAddress: string
   isReal: boolean
+  /** 英国地址在 UI 上显示为郡/邮编等 */
+  countryCode?: AddressCountryCode
 }
+
+export type AddressRegion = "us" | "gb" | "ca" | "au" | "de" | "fr" | "nl" | "es"
 
 // ---------- Virtual (fake) address data ----------
 

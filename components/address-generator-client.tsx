@@ -4,6 +4,7 @@ import { useState, forwardRef } from "react";
 import { MapPin } from "lucide-react";
 import { AddressGenerator } from "@/components/address-generator";
 import { FaqSection } from "@/components/faq-section";
+import { ExtensionLinks } from "@/components/extension-links";
 import type { AddressMode } from "@/lib/address-data";
 
 export const AddressGeneratorClient = forwardRef<HTMLDivElement>(
@@ -23,10 +24,10 @@ export const AddressGeneratorClient = forwardRef<HTMLDivElement>(
             </div>
             <div>
               <h1 className="text-xl font-bold text-foreground tracking-tight text-balance">
-                美国地址生成器
+                虚拟地址与身份生成
               </h1>
               <p className="text-sm text-muted-foreground">
-                专业的美国地址生成工具，支持生成美国真实地址、虚拟地址及免税州地址
+                虚拟地址生成与虚拟身份生成；支持多国格式与真实地址对照（含美国各州等）
               </p>
             </div>
           </div>
@@ -42,15 +43,8 @@ export const AddressGeneratorClient = forwardRef<HTMLDivElement>(
             <p className="text-xs text-muted-foreground text-balance mb-4">
               虚拟地址为随机生成，不对应真实地点。真实地址来自住宅、公共建筑与地标，仅供测试使用。
             </p>
-            <div className="flex justify-center gap-6 text-sm text-muted-foreground">
-              <a
-                href="https://climate.stripe.com/hurcRu"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-foreground transition-colors"
-              >
-                环保捐助
-              </a>
+            <div className="flex justify-center gap-6 text-sm text-muted-foreground flex-wrap">
+              <ExtensionLinks variant="footer" />
             </div>
           </div>
         </footer>

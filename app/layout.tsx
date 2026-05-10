@@ -15,11 +15,12 @@ const _jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-je
 const JSON_LD_SOFTWARE_APP = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: "US Real Address Generator",
+  name: "虚拟地址与身份生成器",
+  alternateName: "Virtual Address & Identity Generator",
   operatingSystem: "Web",
   applicationCategory: "UtilitiesApplication",
   description:
-    "Generate 100% valid, random US residential addresses for all 50 states. Real data for testing and registration.",
+    "在线生成虚拟地址与虚拟身份，支持多国/地区格式；可选真实地址样本（如美国各州）用于测试与表单演练。",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -31,10 +32,11 @@ const JSON_LD_SOFTWARE_APP = {
     ratingCount: "1250",
   },
   featureList: [
-    "Real Residential Data",
-    "All 50 US States Supported",
-    "One-click Copy to Clipboard",
-    "Privacy Focused",
+    "虚拟地址生成",
+    "虚拟身份生成",
+    "多国/地区格式",
+    "可选真实地址对照（含美国各州等）",
+    "一键复制",
   ],
 };
 
@@ -42,19 +44,22 @@ const GA_MEASUREMENT_ID = "G-ZMSW40FW7C";
 
 export const metadata: Metadata = {
   title: {
-    default: "美国地址生成器 - 免费在线生成美国真实地址与虚拟地址",
-    template: "%s | 美国地址生成器",
+    default: "虚拟地址生成器 - 虚拟地址与虚拟身份在线生成",
+    template: "%s | 虚拟地址与身份生成",
   },
   description:
-    "专业的美国地址生成工具，支持生成美国真实地址、虚拟地址及免税州地址（AK, DE, MT, NH, OR）。提供详细的街道、城市、州、邮编信息，适用于注册、测试等多种场景。",
+    "专注虚拟地址生成与虚拟身份生成：支持多国/地区格式与一键复制；在支持范围内可提供真实地址样本（如美国各州、免税州）用于测试与表单演练。",
   keywords: [
-    "美国地址生成器",
-    "美国地址生成",
-    "美国免税州地址",
-    "美国真实地址",
-    "美国虚拟地址",
-    "美国地址生成工具",
-    "免税州地址生成",
+    "虚拟地址生成",
+    "虚拟身份生成",
+    "虚拟地址生成器",
+    "虚拟身份生成器",
+    "在线虚拟地址",
+    "测试用虚拟地址",
+    "随机虚拟身份",
+    "多国地址生成",
+    "Virtual address generator",
+    "Virtual identity generator",
   ],
   alternates: {
     canonical: "https://meiguodz.com",
@@ -64,24 +69,25 @@ export const metadata: Metadata = {
     icon: [
       { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
       { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-128x128.png", sizes: "128x128", type: "image/png" },
       { url: "/favicon.ico", sizes: "48x48" },
     ],
     apple: "/apple-touch-icon.png",
   },
   manifest: "/site.webmanifest",
   openGraph: {
-    title: "美国地址生成器 - 免费在线生成美国真实地址与虚拟地址",
+    title: "虚拟地址生成器 - 虚拟地址与虚拟身份在线生成",
     description:
-      "专业的美国地址生成工具，支持生成美国真实地址、虚拟地址及免税州地址。提供详细的街道、城市、州、邮编信息。",
+      "虚拟地址生成、虚拟身份生成；多国/地区格式，可选真实地址样本。适用于开发测试、表单与隐私友好的演示场景。",
     type: "website",
     locale: "zh_CN",
-    siteName: "美国地址生成器",
+    siteName: "虚拟地址与身份生成",
   },
   twitter: {
     card: "summary_large_image",
-    title: "美国地址生成器 - 免费在线生成美国真实地址与虚拟地址",
+    title: "虚拟地址生成器 - 虚拟地址与虚拟身份在线生成",
     description:
-      "专业的美国地址生成工具，支持生成美国真实地址、虚拟地址及免税州地址。",
+      "虚拟地址生成、虚拟身份生成；多国/地区格式，可选真实地址样本，一键复制。",
   },
 };
 

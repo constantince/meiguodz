@@ -1,6 +1,6 @@
 {
-  "name": "美国地址生成器",
-  "short_name": "美国地址",
+  "name": "虚拟地址与身份生成",
+  "short_name": "虚拟地址",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
