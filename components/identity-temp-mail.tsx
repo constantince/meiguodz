@@ -13,9 +13,9 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MailTmNewMailNotice } from "@/components/mailtm-new-mail-notice";
-import { useMailTmInbox } from "@/lib/mailtm/use-mailtm-inbox";
-import { loadMailTmSession } from "@/lib/mailtm/session-storage";
+import { TempMailNewMailNotice } from "@/components/temp-mail-new-mail-notice";
+import { useGrabMailInbox } from "@/lib/grabmail/use-grabmail-inbox";
+import { loadGrabMailSession } from "@/lib/grabmail/session-storage";
 import type { VirtualIdentity } from "@/lib/identity-data";
 
 type IdentityTempMailProps = {
@@ -42,11 +42,10 @@ export const IdentityTempMail = ({
     createMailbox,
     applyExistingSession,
     refreshInbox,
-    secondsUntilRefresh,
     selectMessage,
     pendingNewMail,
     pendingNewMailCount,
-  } = useMailTmInbox();
+  } = useGrabMailInbox();
 
   const [inboxOpen, setInboxOpen] = useState(false);
   const [savedSessionAddress, setSavedSessionAddress] = useState<string | null>(
@@ -61,7 +60,7 @@ export const IdentityTempMail = ({
   }, [isLinked, onTempMailActiveChange]);
 
   useEffect(() => {
-    const saved = loadMailTmSession();
+    const saved = loadGrabMailSession();
     setSavedSessionAddress(saved?.address ?? null);
   }, [session?.address]);
 
@@ -155,7 +154,7 @@ export const IdentityTempMail = ({
       ) : null}
 
       {isLinked ? (
-        <MailTmNewMailNotice
+        <TempMailNewMailNotice
           namespace="identityTempMail"
           pendingNewMail={pendingNewMail}
           pendingNewMailCount={pendingNewMailCount}
@@ -200,12 +199,6 @@ export const IdentityTempMail = ({
                   ) : null}
                   <span>{t("refresh")}</span>
                 </Button>
-                <span
-                  className="text-xs text-muted-foreground tabular-nums"
-                  aria-live="polite"
-                >
-                  {t("refreshCountdown", { seconds: secondsUntilRefresh })}
-                </span>
                 <Link
                   href="/temp-mail"
                   className="text-xs text-primary hover:underline underline-offset-2 inline-flex items-center h-8 px-2"

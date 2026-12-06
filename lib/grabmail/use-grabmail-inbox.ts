@@ -2,44 +2,42 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  deleteMailTmAccount,
+  fetchMailbox,
   fetchMessageDetail,
-  fetchMessages,
-  provisionMailTmMailbox,
-  refreshMailTmToken,
+  provisionGrabMailAddress,
 } from "./client";
 import {
-  clearMailTmSession,
-  loadMailTmSession,
-  saveMailTmSession,
+  clearGrabMailSession,
+  loadGrabMailSession,
+  saveGrabMailSession,
 } from "./session-storage";
+import { GRABMAIL_POLL_INTERVAL_SECONDS } from "./constants";
 import type {
-  MailTmMessageDetail,
-  MailTmMessageSummary,
-  MailTmSession,
+  GrabMailSession,
+  TempMailMessageDetail,
+  TempMailMessageSummary,
 } from "./types";
-import { MAILTM_POLL_INTERVAL_SECONDS } from "./constants";
 
-export const useMailTmInbox = () => {
-  const [session, setSession] = useState<MailTmSession | null>(null);
-  const [messages, setMessages] = useState<MailTmMessageSummary[]>([]);
+export const useGrabMailInbox = () => {
+  const [session, setSession] = useState<GrabMailSession | null>(null);
+  const [messages, setMessages] = useState<TempMailMessageSummary[]>([]);
   const [totalMessages, setTotalMessages] = useState(0);
-  const [selected, setSelected] = useState<MailTmMessageDetail | null>(null);
+  const [selected, setSelected] = useState<TempMailMessageDetail | null>(null);
   const [loadingMailbox, setLoadingMailbox] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [secondsUntilRefresh, setSecondsUntilRefresh] = useState(
-    MAILTM_POLL_INTERVAL_SECONDS
+    GRABMAIL_POLL_INTERVAL_SECONDS
   );
-  const sessionRef = useRef<MailTmSession | null>(null);
+  const sessionRef = useRef<GrabMailSession | null>(null);
   const refreshInboxRef = useRef<() => Promise<void>>(async () => {});
   const selectMessageRef =
-    useRef<(summary: MailTmMessageSummary) => Promise<void>>(async () => {});
+    useRef<(summary: TempMailMessageSummary) => Promise<void>>(async () => {});
   const knownMessageIdsRef = useRef<Set<string>>(new Set());
   const inboxSeededRef = useRef(false);
   const [pendingNewMail, setPendingNewMail] =
-    useState<MailTmMessageSummary | null>(null);
+    useState<TempMailMessageSummary | null>(null);
   const [pendingNewMailCount, setPendingNewMailCount] = useState(0);
 
   sessionRef.current = session;
@@ -51,43 +49,31 @@ export const useMailTmInbox = () => {
     setPendingNewMailCount(0);
   }, []);
 
-  const applyMessagesFromFetch = useCallback((items: MailTmMessageSummary[]) => {
-    if (!inboxSeededRef.current) {
+  const applyMessagesFromFetch = useCallback(
+    (items: TempMailMessageSummary[]) => {
+      if (!inboxSeededRef.current) {
+        for (const item of items) {
+          knownMessageIdsRef.current.add(item.id);
+        }
+        inboxSeededRef.current = true;
+        return;
+      }
+
+      const newcomers = items.filter(
+        (item) => !knownMessageIdsRef.current.has(item.id)
+      );
       for (const item of items) {
         knownMessageIdsRef.current.add(item.id);
       }
-      inboxSeededRef.current = true;
-      return;
-    }
-
-    const newcomers = items.filter(
-      (item) => !knownMessageIdsRef.current.has(item.id)
-    );
-    for (const item of items) {
-      knownMessageIdsRef.current.add(item.id);
-    }
-    if (newcomers.length > 0) {
-      const latest = newcomers[0];
-      setPendingNewMail(latest);
-      setPendingNewMailCount(newcomers.length);
-      void selectMessageRef.current(latest);
-    }
-  }, []);
-
-  const ensureToken = useCallback(async (current: MailTmSession) => {
-    try {
-      await fetchMessages(current.token, 1);
-      return current.token;
-    } catch (err) {
-      const status = (err as { status?: number }).status;
-      if (status !== 401 && status !== 403) throw err;
-      const token = await refreshMailTmToken(current.address, current.password);
-      const next = { ...current, token };
-      saveMailTmSession(next);
-      setSession(next);
-      return token;
-    }
-  }, []);
+      if (newcomers.length > 0) {
+        const latest = newcomers[0];
+        setPendingNewMail(latest);
+        setPendingNewMailCount(newcomers.length);
+        void selectMessageRef.current(latest);
+      }
+    },
+    []
+  );
 
   const refreshInbox = useCallback(async () => {
     const current = sessionRef.current;
@@ -95,8 +81,7 @@ export const useMailTmInbox = () => {
     setLoadingMessages(true);
     setError(null);
     try {
-      const token = await ensureToken(current);
-      const { items, total } = await fetchMessages(token, 1);
+      const { items, total } = await fetchMailbox(current.address);
       applyMessagesFromFetch(items);
       setMessages(items);
       setTotalMessages(total);
@@ -105,31 +90,28 @@ export const useMailTmInbox = () => {
     } finally {
       setLoadingMessages(false);
     }
-  }, [applyMessagesFromFetch, ensureToken]);
+  }, [applyMessagesFromFetch]);
 
   refreshInboxRef.current = refreshInbox;
 
   const refreshInboxAndResetTimer = useCallback(async () => {
     await refreshInbox();
-    setSecondsUntilRefresh(MAILTM_POLL_INTERVAL_SECONDS);
+    setSecondsUntilRefresh(GRABMAIL_POLL_INTERVAL_SECONDS);
   }, [refreshInbox]);
 
-  const createMailbox = useCallback(async (): Promise<MailTmSession | null> => {
+  const createMailbox = useCallback(async (): Promise<GrabMailSession | null> => {
     setLoadingMailbox(true);
     setError(null);
     setSelected(null);
     setMessages([]);
     resetInboxTracking();
     try {
-      const created = await provisionMailTmMailbox();
-      const next: MailTmSession = {
-        accountId: created.accountId,
-        address: created.address,
-        password: created.password,
-        token: created.token,
+      const address = provisionGrabMailAddress();
+      const next: GrabMailSession = {
+        address,
         createdAt: Date.now(),
       };
-      saveMailTmSession(next);
+      saveGrabMailSession(next);
       setSession(next);
       sessionRef.current = next;
       await refreshInbox();
@@ -142,8 +124,8 @@ export const useMailTmInbox = () => {
     }
   }, [refreshInbox, resetInboxTracking]);
 
-  const applyExistingSession = useCallback(async (): Promise<MailTmSession | null> => {
-    const saved = loadMailTmSession();
+  const applyExistingSession = useCallback(async (): Promise<GrabMailSession | null> => {
+    const saved = loadGrabMailSession();
     if (!saved) return null;
     setSession(saved);
     sessionRef.current = saved;
@@ -152,37 +134,24 @@ export const useMailTmInbox = () => {
   }, [refreshInbox]);
 
   const discardMailbox = useCallback(async () => {
-    const current = sessionRef.current;
-    if (!current) return;
-    setLoadingMailbox(true);
+    clearGrabMailSession();
+    setSession(null);
+    sessionRef.current = null;
+    setMessages([]);
+    setSelected(null);
+    setTotalMessages(0);
+    resetInboxTracking();
     setError(null);
-    try {
-      try {
-        const token = await ensureToken(current);
-        await deleteMailTmAccount(token, current.accountId);
-      } catch {
-        // ignore
-      }
-      clearMailTmSession();
-      setSession(null);
-      setMessages([]);
-      setSelected(null);
-      setTotalMessages(0);
-      resetInboxTracking();
-    } finally {
-      setLoadingMailbox(false);
-    }
-  }, [ensureToken, resetInboxTracking]);
+  }, [resetInboxTracking]);
 
   const selectMessage = useCallback(
-    async (summary: MailTmMessageSummary) => {
+    async (summary: TempMailMessageSummary) => {
       const current = sessionRef.current;
       if (!current) return;
       setLoadingDetail(true);
       setError(null);
       try {
-        const token = await ensureToken(current);
-        const detail = await fetchMessageDetail(token, summary.id);
+        const detail = await fetchMessageDetail(current.address, summary.id);
         setSelected(detail);
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
@@ -190,13 +159,13 @@ export const useMailTmInbox = () => {
         setLoadingDetail(false);
       }
     },
-    [ensureToken]
+    []
   );
 
   selectMessageRef.current = selectMessage;
 
   useEffect(() => {
-    const saved = loadMailTmSession();
+    const saved = loadGrabMailSession();
     if (saved) {
       setSession(saved);
       sessionRef.current = saved;
@@ -205,18 +174,18 @@ export const useMailTmInbox = () => {
 
   useEffect(() => {
     if (!session) {
-      setSecondsUntilRefresh(MAILTM_POLL_INTERVAL_SECONDS);
+      setSecondsUntilRefresh(GRABMAIL_POLL_INTERVAL_SECONDS);
       return;
     }
 
     void refreshInboxRef.current();
-    setSecondsUntilRefresh(MAILTM_POLL_INTERVAL_SECONDS);
+    setSecondsUntilRefresh(GRABMAIL_POLL_INTERVAL_SECONDS);
 
     const tickTimer = window.setInterval(() => {
       setSecondsUntilRefresh((prev) => {
         if (prev <= 1) {
           void refreshInboxRef.current();
-          return MAILTM_POLL_INTERVAL_SECONDS;
+          return GRABMAIL_POLL_INTERVAL_SECONDS;
         }
         return prev - 1;
       });

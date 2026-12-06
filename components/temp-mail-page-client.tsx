@@ -15,8 +15,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MailTmNewMailNotice } from "@/components/mailtm-new-mail-notice";
-import { useMailTmInbox } from "@/lib/mailtm/use-mailtm-inbox";
+import { TempMailNewMailNotice } from "@/components/temp-mail-new-mail-notice";
+import { useGrabMailInbox } from "@/lib/grabmail/use-grabmail-inbox";
 
 export const TempMailPageClient = () => {
   const t = useTranslations("tempMail");
@@ -33,11 +33,10 @@ export const TempMailPageClient = () => {
     createMailbox,
     discardMailbox,
     refreshInbox,
-    secondsUntilRefresh,
     selectMessage,
     pendingNewMail,
     pendingNewMailCount,
-  } = useMailTmInbox();
+  } = useGrabMailInbox();
 
   const [copied, setCopied] = useState(false);
 
@@ -171,15 +170,10 @@ export const TempMailPageClient = () => {
           <p className="text-sm text-muted-foreground">{t("noMailbox")}</p>
         )}
 
-        <p className="text-xs text-muted-foreground">
-          {session
-            ? t("refreshCountdown", { seconds: secondsUntilRefresh })
-            : t("pollHint")}
-        </p>
       </div>
 
       {session ? (
-        <MailTmNewMailNotice
+        <TempMailNewMailNotice
           namespace="tempMail"
           pendingNewMail={pendingNewMail}
           pendingNewMailCount={pendingNewMailCount}
@@ -194,12 +188,9 @@ export const TempMailPageClient = () => {
                 <Inbox className="size-4" aria-hidden />
                 {t("inboxTitle")}
               </h3>
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="tabular-nums" aria-live="polite">
-                  {t("refreshCountdown", { seconds: secondsUntilRefresh })}
-                </span>
-                <span>{t("messageCount", { count: totalMessages })}</span>
-              </div>
+              <span className="text-xs text-muted-foreground">
+                {t("messageCount", { count: totalMessages })}
+              </span>
             </div>
             <ul className="divide-y divide-border overflow-y-auto max-h-[28rem] flex-1">
               {messages.length === 0 ? (

@@ -1,5 +1,5 @@
-name = "meiguodz-mailtm"
-main = "workers/mailtm-proxy.mjs"
+name = "meiguodz-grabmail"
+main = "workers/grabmail-proxy.mjs"
 compatibility_date = "2024-12-01"
 
 # 可选密钥：wrangler secret put MAILTM_PROXY_SECRET

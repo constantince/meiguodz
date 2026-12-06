@@ -1,21 +1,21 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { MailTmMessageSummary } from "@/lib/mailtm/types";
+import type { TempMailMessageSummary } from "@/lib/grabmail/types";
 
-type MailTmNewMailNoticeProps = {
+type TempMailNewMailNoticeProps = {
   namespace: "identityTempMail" | "tempMail";
-  pendingNewMail: MailTmMessageSummary | null;
+  pendingNewMail: TempMailMessageSummary | null;
   pendingNewMailCount: number;
   className?: string;
 };
 
-export const MailTmNewMailNotice = ({
+export const TempMailNewMailNotice = ({
   namespace,
   pendingNewMail,
   pendingNewMailCount,
   className = "",
-}: MailTmNewMailNoticeProps) => {
+}: TempMailNewMailNoticeProps) => {
   const t = useTranslations(namespace);
 
   if (!pendingNewMail) return null;
