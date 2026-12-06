@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from "./fetch-with-timeout";
+
 // 常见英文名（美国）- 仅作 API 失败时的 fallback
 const FIRST_NAMES = [
   "James", "Michael", "Robert", "David", "William", "John", "Richard",
@@ -29,12 +31,21 @@ function randomElement<T>(arr: T[]): T {
 export type VirtualGender = "male" | "female";
 
 export interface VirtualIdentity {
+  /** 英文/罗马字姓名，供国际表单与邮箱等使用 */
   fullName: string;
+  /** 所在国家/地区本地文字姓名（非英语国家） */
+  fullNameNative?: string;
   gender: VirtualGender;
   age: number;
   phone: string;
   email: string;
   dateOfBirth: string;
+  /** 海外站点常用登录名 */
+  username?: string;
+  /** 随机强密码（演示用） */
+  password?: string;
+  securityQuestion?: string;
+  securityAnswer?: string;
 }
 
 /** 根据 ISO 日期（YYYY-MM-DD）估算周岁年龄 */
@@ -105,9 +116,9 @@ export function parseRandomUserToIdentity(
  */
 export async function generateVirtualIdentityServer(): Promise<VirtualIdentity> {
   try {
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       "https://randomuser.me/api/?nat=us&results=1",
-      { next: { revalidate: 0 } },
+      { next: { revalidate: 0 } }
     );
 
     if (!response.ok) return generateVirtualIdentityFallback();

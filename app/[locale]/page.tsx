@@ -7,7 +7,12 @@ export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ mode?: string; taxFree?: string; country?: string }>;
+  searchParams: Promise<{
+    mode?: string;
+    taxFree?: string;
+    country?: string;
+    city?: string;
+  }>;
 }
 
 export default async function LocaleRootPage({
@@ -15,7 +20,7 @@ export default async function LocaleRootPage({
   searchParams,
 }: PageProps) {
   const sp = await searchParams;
-  const { mode, taxFree, country } = sp;
+  const { mode, taxFree, country, city } = sp;
   const countryParam = country?.toLowerCase();
   const addressRegion =
     ADDRESS_REGIONS.some((region) => region.id === countryParam)
@@ -36,6 +41,7 @@ export default async function LocaleRootPage({
       mode={addressMode}
       taxFreeOnly={taxFreeOnly}
       addressRegion={addressRegion}
+      cityId={city?.trim().toLowerCase()}
     />
   );
 }

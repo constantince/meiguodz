@@ -4,15 +4,21 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { AddressGeneratorSsr } from "@/components/address-generator-ssr";
 import { HeaderBranding } from "@/components/header-branding";
-import { TopRegionSelector } from "@/components/top-region-selector";
+import { GeneratorWorkspaceToolbar } from "@/components/generator-workspace-toolbar";
 import { FaqSection } from "@/components/faq-section";
 import { Link } from "@/i18n/navigation";
 import { ExtensionLinks } from "@/components/extension-links";
+import { CountryAddressLinks } from "@/components/country-address-links";
+import { BookmarkWelcome } from "@/components/bookmark-welcome";
 import type { AddressMode, AddressRegion } from "@/lib/address-data";
 import type { GeneratedAddress } from "@/lib/address-data";
 import type { VirtualIdentity } from "@/lib/identity-data";
 import type { VirtualCreditCard } from "@/lib/virtual-credit-card";
 import type { CountryPageContent } from "@/lib/country-page-content";
+
+/** 整页居中容器：限制宽度 + 左右留白 */
+const pageShellClassName =
+  "mx-auto w-full max-w-6xl px-5 sm:px-8 md:px-10 lg:px-12 xl:px-16";
 
 interface AddressPageClientProps {
   locale: string;
@@ -24,16 +30,15 @@ interface AddressPageClientProps {
   initialMode: AddressMode;
   initialTaxFree: boolean;
   addressRegion?: AddressRegion;
-  /** 美国州落地页：生成器使用紧凑布局（顶部国家选择始终显示） */
   hideRegionSelector?: boolean;
   headerTitle?: string;
   headerSubtitle?: string;
-  /** 有州简介时隐藏首页的「常见问题」，只显示简介 */
   stateIntroOnly?: boolean;
   stateSpotlight?: string;
   stateSpotlightTitle?: string;
   stateSpotlightWikiHref?: string;
   countryContent?: CountryPageContent;
+  initialCityId?: string;
 }
 
 export function AddressPageClient({
@@ -54,6 +59,7 @@ export function AddressPageClient({
   stateSpotlightTitle,
   stateSpotlightWikiHref,
   countryContent,
+  initialCityId,
 }: AddressPageClientProps) {
   const [mode, setMode] = useState<AddressMode>(initialMode);
   const t = useTranslations("common");
@@ -62,64 +68,85 @@ export function AddressPageClient({
   return (
     <div
       data-theme={mode}
-      className="min-h-screen bg-background flex flex-col"
+      className="min-h-screen bg-muted/30 flex flex-col"
       suppressHydrationWarning
     >
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto max-w-2xl px-4 sm:px-6 py-3 space-y-3">
+      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <div className={`${pageShellClassName} py-3`}>
           <HeaderBranding
             title={headerTitle}
             subtitle={headerSubtitle}
             region={addressRegion}
           />
-          <TopRegionSelector
-            locale={locale}
-            currentRegion={addressRegion}
-            currentMode={mode}
-            onModeChange={setMode}
-          />
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl w-full px-4 sm:px-6 py-4 sm:py-6 flex-1">
-        <AddressGeneratorSsr
-          locale={locale}
-          initialAddressVirtual={addressVirtual}
-          initialAddressReal={addressReal}
-          initialIdentity={identity}
-          initialVirtualCreditCard={virtualCreditCard}
-          initialState={initialState}
-          initialTaxFree={initialTaxFree}
-          initialAddressRegion={addressRegion}
-          hideRegionSelector={hideRegionSelector}
-          currentMode={mode}
-        />
-        <FaqSection
-          introOnly={stateIntroOnly}
-          stateSpotlight={stateSpotlight}
-          stateSpotlightTitle={stateSpotlightTitle}
-          stateSpotlightWikiHref={stateSpotlightWikiHref}
-          countryIntroTitle={countryContent?.title}
-          countryIntro={countryContent?.intro}
-          countryFactsTitle={countryContent?.factsTitle}
-          countryFacts={countryContent?.facts}
-          countryFaqItems={countryContent?.faqs}
-          countryWikipediaHref={countryContent?.wikipediaZhHref}
-        />
+      <main className="flex-1 w-full">
+        <div className={`${pageShellClassName} pt-1.5 pb-6 sm:pt-2`}>
+          <AddressGeneratorSsr
+            locale={locale}
+            initialAddressVirtual={addressVirtual}
+            initialAddressReal={addressReal}
+            initialIdentity={identity}
+            initialVirtualCreditCard={virtualCreditCard}
+            initialState={initialState}
+            initialTaxFree={initialTaxFree}
+            initialAddressRegion={addressRegion}
+            hideRegionSelector={hideRegionSelector}
+            currentMode={mode}
+            onModeChange={setMode}
+            initialCityId={initialCityId}
+            toolbar={
+              <GeneratorWorkspaceToolbar
+                locale={locale}
+                currentRegion={addressRegion}
+                currentMode={mode}
+              />
+            }
+            mainLeading={<BookmarkWelcome />}
+            mainTrailing={
+              <FaqSection
+                introOnly={stateIntroOnly}
+                stateSpotlight={stateSpotlight}
+                stateSpotlightTitle={stateSpotlightTitle}
+                stateSpotlightWikiHref={stateSpotlightWikiHref}
+                countryIntroTitle={countryContent?.title}
+                countryIntro={countryContent?.intro}
+                countryFactsTitle={countryContent?.factsTitle}
+                countryFacts={countryContent?.facts}
+                countryFaqItems={countryContent?.faqs}
+                countryWikipediaHref={countryContent?.wikipediaZhHref}
+              />
+            }
+            sidebarTrailing={
+              <CountryAddressLinks
+                locale={locale}
+                variant="sidebar"
+                currentRegion={addressRegion}
+              />
+            }
+          />
+        </div>
       </main>
 
-      <footer className="border-t border-border mt-auto">
-        <div className="mx-auto max-w-2xl px-6 py-6 text-center">
-          <p className="text-xs text-muted-foreground text-balance mb-4">
+      <footer className="mt-auto border-t border-border bg-background">
+        <div className={`${pageShellClassName} py-5`}>
+          <p className="text-xs text-muted-foreground text-center text-balance leading-relaxed mb-3">
             {tFooter("disclaimerText")}
           </p>
-          <div className="flex justify-center gap-6 text-sm text-muted-foreground flex-wrap items-center">
+          <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
             <ExtensionLinks variant="footer" />
             <Link
               href="/disclaimer"
               className="hover:text-foreground transition-colors"
             >
               {t("disclaimer")}
+            </Link>
+            <Link
+              href="/temp-mail"
+              className="hover:text-foreground transition-colors"
+            >
+              {t("tempMail")}
             </Link>
             <Link
               href="/about"

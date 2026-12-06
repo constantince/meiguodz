@@ -18,7 +18,7 @@ export const AddressGeneratorClient = forwardRef<HTMLDivElement>(
         className="min-h-screen bg-background flex flex-col"
       >
         <div className="border-b border-border bg-card">
-          <div className="mx-auto max-w-2xl px-6 py-5 flex items-center gap-3">
+          <div className="mx-auto max-w-4xl px-6 py-5 flex items-center gap-3">
             <div className="rounded-lg bg-primary p-2">
               <MapPin className="size-5 text-primary-foreground" />
             </div>
@@ -33,13 +33,13 @@ export const AddressGeneratorClient = forwardRef<HTMLDivElement>(
           </div>
         </div>
 
-        <main className="mx-auto max-w-2xl w-full px-6 py-10 flex-1">
+        <main className="mx-auto max-w-4xl w-full px-6 py-10 flex-1">
           <AddressGenerator onModeChange={setTheme} />
           <FaqSection />
         </main>
 
         <footer className="border-t border-border mt-auto">
-          <div className="mx-auto max-w-2xl px-6 py-6 text-center">
+          <div className="mx-auto max-w-4xl px-6 py-6 text-center">
             <p className="text-xs text-muted-foreground text-balance mb-4">
               虚拟地址为随机生成，不对应真实地点。真实地址来自住宅、公共建筑与地标，仅供测试使用。
             </p>

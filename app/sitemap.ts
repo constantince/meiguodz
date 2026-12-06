@@ -64,6 +64,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
   }
   routes.push({
+    url: `${BASE_URL}/temp-mail`,
+    lastModified,
+    changeFrequency: "weekly",
+    priority: 0.85,
+    alternates: getStaticAlternates("/temp-mail"),
+  });
+  routes.push({
     url: `${BASE_URL}/about`,
     lastModified,
     changeFrequency: "monthly",
@@ -112,6 +119,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       alternates: getCountryAlternates(region.routeSlug),
     });
   }
+  routes.push({
+    url: `${BASE_URL}/en/temp-mail`,
+    lastModified,
+    changeFrequency: "weekly",
+    priority: 0.85,
+    alternates: getStaticAlternates("/temp-mail"),
+  });
   routes.push({
     url: `${BASE_URL}/en/about`,
     lastModified,

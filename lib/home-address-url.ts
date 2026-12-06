@@ -37,10 +37,12 @@ export const buildGenerateUrl = (
   state: string,
   mode: AddressMode,
   taxFreeOnly: boolean,
-  addressRegion: AddressRegion
+  addressRegion: AddressRegion,
+  cityId?: string
 ): string => {
   const params = new URLSearchParams();
   const routeSlug = getRegionRouteSlug(addressRegion);
+  if (cityId?.trim()) params.set("city", cityId.trim().toLowerCase());
   if (routeSlug) {
     params.set("t", String(Date.now()));
     const prefix = locale === "zh" ? "" : `/${locale}`;

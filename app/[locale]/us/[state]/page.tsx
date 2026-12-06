@@ -13,7 +13,7 @@ const VALID_STATES = new Set(US_STATES.map((s) => s.value.toLowerCase()));
 
 type Props = {
   params: Promise<{ locale: string; state: string }>;
-  searchParams: Promise<{ mode?: string; taxFree?: string }>;
+  searchParams: Promise<{ mode?: string; taxFree?: string; city?: string }>;
 };
 
 const getStateMeta = (stateLower: string) =>
@@ -180,7 +180,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function UsStatePage({ params, searchParams }: Props) {
   const { locale, state: stateParam } = await params;
-  const { mode, taxFree } = await searchParams;
+  const { mode, taxFree, city } = await searchParams;
 
   const stateLower = stateParam.toLowerCase();
   if (!VALID_STATES.has(stateLower)) {
@@ -225,6 +225,7 @@ export default async function UsStatePage({ params, searchParams }: Props) {
         stateCode={stateCode}
         mode={addressMode}
         taxFreeOnly={taxFreeOnly}
+        cityId={city?.trim().toLowerCase()}
       />
     </>
   );

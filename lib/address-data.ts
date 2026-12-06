@@ -58,7 +58,29 @@ export const TAX_FREE_STATES: USState[] = ["AK", "DE", "MT", "NH", "OR"]
 
 export type AddressMode = "virtual" | "real"
 
-export type AddressCountryCode = "US" | "GB" | "CA" | "AU" | "DE" | "FR" | "NL" | "ES"
+export type AddressCountryCode =
+  | "US"
+  | "JP"
+  | "GB"
+  | "IT"
+  | "RU"
+  | "AR"
+  | "TW"
+  | "DE"
+  | "ES"
+  | "CN"
+  | "TR"
+  | "CA"
+  | "KR"
+  | "SG"
+  | "NL"
+  | "TH"
+  | "VN"
+  | "AU"
+  | "HK"
+  | "FR"
+  | "MY"
+  | "PH"
 
 export interface GeneratedAddress {
   street: string
@@ -70,9 +92,33 @@ export interface GeneratedAddress {
   isReal: boolean
   /** 英国地址在 UI 上显示为郡/邮编等 */
   countryCode?: AddressCountryCode
+  /** 非拉丁书写地区：字段对照与本地排版 */
+  localeGuide?: import("./address-locale-guide").AddressLocaleGuide;
 }
 
-export type AddressRegion = "us" | "gb" | "ca" | "au" | "de" | "fr" | "nl" | "es"
+export type AddressRegion =
+  | "us"
+  | "jp"
+  | "gb"
+  | "it"
+  | "ru"
+  | "ar"
+  | "tw"
+  | "de"
+  | "es"
+  | "cn"
+  | "tr"
+  | "ca"
+  | "kr"
+  | "sg"
+  | "nl"
+  | "th"
+  | "vn"
+  | "au"
+  | "hk"
+  | "fr"
+  | "my"
+  | "ph"
 
 // ---------- Virtual (fake) address data ----------
 

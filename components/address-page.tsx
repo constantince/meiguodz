@@ -11,6 +11,7 @@ import { getTranslations } from "next-intl/server";
 import { US_STATE_SPOTLIGHT } from "@/lib/us-state-page-content";
 import { generateVirtualCreditCard } from "@/lib/virtual-credit-card";
 import { getCountryPageContent } from "@/lib/country-page-content";
+import { attachIdentityAccountExtras } from "@/lib/identity-account-extras";
 
 interface AddressPageProps {
   locale: string;
@@ -19,6 +20,7 @@ interface AddressPageProps {
   taxFreeOnly?: boolean;
   /** 首页：英国虚拟地址；州落地页固定为 us */
   addressRegion?: AddressRegion;
+  cityId?: string;
 }
 
 export async function AddressPage({
@@ -27,6 +29,7 @@ export async function AddressPage({
   mode = "virtual",
   taxFreeOnly = false,
   addressRegion = "us",
+  cityId,
 }: AddressPageProps) {
   const region: AddressRegion = stateCode ? "us" : addressRegion;
 
@@ -36,7 +39,7 @@ export async function AddressPage({
 
   if (region !== "us") {
     const [regional, realUs] = await Promise.all([
-      generateRegionalVirtualBundle(region),
+      generateRegionalVirtualBundle(region, { cityId }),
       generateRealAddressServer(undefined, false),
     ]);
     addressVirtual = regional.address;
@@ -44,7 +47,7 @@ export async function AddressPage({
     identity = regional.identity;
   } else {
     const [v, r, id] = await Promise.all([
-      generateVirtualAddressServer(stateCode, taxFreeOnly),
+      generateVirtualAddressServer(stateCode, taxFreeOnly, cityId),
       generateRealAddressServer(stateCode, taxFreeOnly),
       generateVirtualIdentityServer(),
     ]);
@@ -53,7 +56,8 @@ export async function AddressPage({
     identity = id;
   }
 
-  const virtualCreditCard = generateVirtualCreditCard(identity);
+  const identityWithExtras = attachIdentityAccountExtras(identity);
+  const virtualCreditCard = generateVirtualCreditCard(identityWithExtras);
 
   const initialState = stateCode ? stateCode.toLowerCase() : "any";
   const clientMode: AddressMode = region === "us" ? mode : "virtual";
@@ -89,7 +93,8 @@ export async function AddressPage({
       locale={locale}
       addressVirtual={addressVirtual}
       addressReal={addressReal}
-      identity={identity}
+      identity={identityWithExtras}
+      initialCityId={cityId}
       virtualCreditCard={virtualCreditCard}
       initialState={initialState}
       initialMode={clientMode}

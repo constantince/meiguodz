@@ -13,7 +13,7 @@ export type RegionMeta = {
 };
 
 /**
- * 展示顺序即下拉顺序。新增国家/地区：在此追加、补全 messages、并在 address-page / address-server 接好数据。
+ * 展示顺序：与页脚国家链接区一致（不含首页），美国排首位便于默认可选。
  */
 export const ADDRESS_REGIONS: RegionMeta[] = [
   {
@@ -21,14 +21,6 @@ export const ADDRESS_REGIONS: RegionMeta[] = [
     virtualOnly: false,
     labelEn: "United States",
     labelZh: "美国",
-  },
-  {
-    id: "gb",
-    virtualOnly: true,
-    urlParam: "gb",
-    routeSlug: "uk-virtual-address",
-    labelEn: "United Kingdom",
-    labelZh: "英国",
   },
   {
     id: "ca",
@@ -47,12 +39,60 @@ export const ADDRESS_REGIONS: RegionMeta[] = [
     labelZh: "澳大利亚",
   },
   {
+    id: "jp",
+    virtualOnly: true,
+    urlParam: "jp",
+    routeSlug: "japan-virtual-address",
+    labelEn: "Japan",
+    labelZh: "日本",
+  },
+  {
+    id: "tw",
+    virtualOnly: true,
+    urlParam: "tw",
+    routeSlug: "taiwan-virtual-address",
+    labelEn: "Taiwan",
+    labelZh: "台湾",
+  },
+  {
+    id: "kr",
+    virtualOnly: true,
+    urlParam: "kr",
+    routeSlug: "korea-virtual-address",
+    labelEn: "South Korea",
+    labelZh: "韩国",
+  },
+  {
+    id: "hk",
+    virtualOnly: true,
+    urlParam: "hk",
+    routeSlug: "hong-kong-virtual-address",
+    labelEn: "Hong Kong",
+    labelZh: "香港",
+  },
+  {
+    id: "gb",
+    virtualOnly: true,
+    urlParam: "gb",
+    routeSlug: "uk-virtual-address",
+    labelEn: "United Kingdom",
+    labelZh: "英国",
+  },
+  {
     id: "de",
     virtualOnly: true,
     urlParam: "de",
     routeSlug: "germany-virtual-address",
     labelEn: "Germany",
     labelZh: "德国",
+  },
+  {
+    id: "sg",
+    virtualOnly: true,
+    urlParam: "sg",
+    routeSlug: "singapore-virtual-address",
+    labelEn: "Singapore",
+    labelZh: "新加坡",
   },
   {
     id: "fr",
@@ -63,12 +103,12 @@ export const ADDRESS_REGIONS: RegionMeta[] = [
     labelZh: "法国",
   },
   {
-    id: "nl",
+    id: "it",
     virtualOnly: true,
-    urlParam: "nl",
-    routeSlug: "netherlands-virtual-address",
-    labelEn: "Netherlands",
-    labelZh: "荷兰",
+    urlParam: "it",
+    routeSlug: "italy-virtual-address",
+    labelEn: "Italy",
+    labelZh: "意大利",
   },
   {
     id: "es",
@@ -78,6 +118,88 @@ export const ADDRESS_REGIONS: RegionMeta[] = [
     labelEn: "Spain",
     labelZh: "西班牙",
   },
+  {
+    id: "nl",
+    virtualOnly: true,
+    urlParam: "nl",
+    routeSlug: "netherlands-virtual-address",
+    labelEn: "Netherlands",
+    labelZh: "荷兰",
+  },
+  {
+    id: "my",
+    virtualOnly: true,
+    urlParam: "my",
+    routeSlug: "malaysia-virtual-address",
+    labelEn: "Malaysia",
+    labelZh: "马来西亚",
+  },
+  {
+    id: "ru",
+    virtualOnly: true,
+    urlParam: "ru",
+    routeSlug: "russia-virtual-address",
+    labelEn: "Russia",
+    labelZh: "俄罗斯",
+  },
+  {
+    id: "cn",
+    virtualOnly: true,
+    urlParam: "cn",
+    routeSlug: "china-virtual-address",
+    labelEn: "China",
+    labelZh: "中国",
+  },
+  {
+    id: "th",
+    virtualOnly: true,
+    urlParam: "th",
+    routeSlug: "thailand-virtual-address",
+    labelEn: "Thailand",
+    labelZh: "泰国",
+  },
+  {
+    id: "ph",
+    virtualOnly: true,
+    urlParam: "ph",
+    routeSlug: "philippines-virtual-address",
+    labelEn: "Philippines",
+    labelZh: "菲律宾",
+  },
+  {
+    id: "ar",
+    virtualOnly: true,
+    urlParam: "ar",
+    routeSlug: "argentina-virtual-address",
+    labelEn: "Argentina",
+    labelZh: "阿根廷",
+  },
+  {
+    id: "tr",
+    virtualOnly: true,
+    urlParam: "tr",
+    routeSlug: "turkey-virtual-address",
+    labelEn: "Turkey",
+    labelZh: "土耳其",
+  },
+  {
+    id: "vn",
+    virtualOnly: true,
+    urlParam: "vn",
+    routeSlug: "vietnam-virtual-address",
+    labelEn: "Vietnam",
+    labelZh: "越南",
+  },
+];
+
+/** 页脚四列网格顺序（与常见竞品导航一致）；`home` 表示返回首页 */
+export const FOOTER_COUNTRY_LINK_GRID: ("home" | AddressRegion)[][] = [
+  ["home", "us", "ca", "au"],
+  ["jp", "tw", "kr", "hk"],
+  ["gb", "de", "sg", "fr"],
+  ["it", "es", "nl", "my"],
+  ["ru", "cn", "th", "ph"],
+  ["ar", "tr", "vn"],
 ];
 
 export const isVirtualOnlyRegion = (id: AddressRegion): boolean =>
@@ -97,14 +219,22 @@ export const getRegionByRouteSlug = (
 export const getRegionMeta = (id: AddressRegion): RegionMeta | undefined =>
   ADDRESS_REGIONS.find((r) => r.id === id);
 
-/** 顶栏标题旁展示的国旗（emoji），与 AddressRegion 一一对应 */
-export const REGION_FLAG_EMOJI: Record<AddressRegion, string> = {
-  us: "🇺🇸",
-  gb: "🇬🇧",
-  ca: "🇨🇦",
-  au: "🇦🇺",
-  de: "🇩🇪",
-  fr: "🇫🇷",
-  nl: "🇳🇱",
-  es: "🇪🇸",
+export const getRegionDisplayLabel = (
+  id: AddressRegion,
+  locale: string
+): string => {
+  const meta = getRegionMeta(id);
+  if (!meta) return id;
+  if (locale === "zh") return `${meta.labelZh} ${meta.labelEn}`;
+  const code = meta.id.toUpperCase();
+  return `${meta.labelEn} (${code})`;
+};
+
+export const getRegionShortLabel = (
+  id: AddressRegion,
+  locale: string
+): string => {
+  const meta = getRegionMeta(id);
+  if (!meta) return id;
+  return locale === "zh" ? meta.labelZh : meta.labelEn;
 };

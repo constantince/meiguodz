@@ -49,7 +49,11 @@ export function FaqSection({
     stateSpotlightTitle
   ) {
     return (
-      <section className="mt-12" aria-labelledby="state-intro-heading">
+      <section
+        id="country-intro"
+        className="mt-12 scroll-mt-28"
+        aria-labelledby="state-intro-heading"
+      >
         <div className="rounded-lg border border-border bg-card shadow-md overflow-hidden">
           <div className="h-1.5 bg-primary w-full" />
           <div className="px-6 pt-6 pb-6">
@@ -101,12 +105,15 @@ export function FaqSection({
         }));
 
   return (
-    <section className="mt-12">
+    <section
+      id={countryIntro && countryIntroTitle ? undefined : "country-intro"}
+      className="mt-12 scroll-mt-28"
+    >
       <div className="rounded-lg border border-border bg-card shadow-md overflow-hidden">
         <div className="h-1.5 bg-primary w-full" />
         <div className="px-6 pt-6 pb-2">
           {countryIntro && countryIntroTitle ? (
-            <div className="mb-8">
+            <div id="country-intro" className="mb-8 scroll-mt-28">
               <div className="flex items-center gap-2 mb-4">
                 <div className="rounded-full bg-primary/10 p-2">
                   <MapPinned className="size-4 text-primary" aria-hidden />

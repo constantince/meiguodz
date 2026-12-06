@@ -1,12 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Sparkles } from "lucide-react";
-import { StateSelector } from "@/components/state-selector";
 import { AddressCard } from "@/components/address-card";
+import { GeneratorOptionsPanel } from "@/components/generator-options-panel";
 import { isVirtualOnlyRegion } from "@/lib/address-regions";
 import { buildGenerateUrl } from "@/lib/home-address-url";
 import {
@@ -17,6 +14,15 @@ import {
 } from "@/lib/address-data";
 import type { VirtualIdentity } from "@/lib/identity-data";
 import type { VirtualCreditCard } from "@/lib/virtual-credit-card";
+import { GenerationHistoryPanel } from "@/components/generation-history-panel";
+import {
+  appendGenerationHistory,
+  clearGenerationHistory,
+  createHistoryEntry,
+  loadGenerationHistory,
+  removeGenerationHistoryEntry,
+  type GenerationHistoryEntry,
+} from "@/lib/generation-history";
 
 interface AddressGeneratorSsrProps {
   locale: string;
@@ -29,6 +35,12 @@ interface AddressGeneratorSsrProps {
   initialAddressRegion?: AddressRegion;
   hideRegionSelector?: boolean;
   currentMode: AddressMode;
+  onModeChange: (mode: AddressMode) => void;
+  initialCityId?: string;
+  mainLeading?: ReactNode;
+  mainTrailing?: ReactNode;
+  sidebarTrailing?: ReactNode;
+  toolbar?: ReactNode;
 }
 
 export function AddressGeneratorSsr({
@@ -42,6 +54,12 @@ export function AddressGeneratorSsr({
   initialAddressRegion = "us",
   hideRegionSelector = false,
   currentMode,
+  onModeChange,
+  initialCityId,
+  mainLeading,
+  mainTrailing,
+  sidebarTrailing,
+  toolbar,
 }: AddressGeneratorSsrProps) {
   const addressRegion: AddressRegion = hideRegionSelector
     ? "us"
@@ -63,11 +81,98 @@ export function AddressGeneratorSsr({
       : normalizedInitial;
   const [selectedState, setSelectedState] = useState(validInitialState);
 
-  const displayAddress = isVirtualOnlyRegion(addressRegion)
-    ? initialAddressVirtual
-    : mode === "virtual"
-      ? initialAddressVirtual
-      : initialAddressReal;
+  const serverDisplayAddress = useMemo(
+    () =>
+      isVirtualOnlyRegion(addressRegion)
+        ? initialAddressVirtual
+        : mode === "virtual"
+          ? initialAddressVirtual
+          : initialAddressReal,
+    [addressRegion, mode, initialAddressReal, initialAddressVirtual]
+  );
+
+  const [displayAddress, setDisplayAddress] =
+    useState<GeneratedAddress>(serverDisplayAddress);
+  const [displayIdentity, setDisplayIdentity] =
+    useState<VirtualIdentity>(initialIdentity);
+  const [displayCreditCard, setDisplayCreditCard] =
+    useState<VirtualCreditCard>(initialVirtualCreditCard);
+  const [historyEntries, setHistoryEntries] = useState<GenerationHistoryEntry[]>(
+    []
+  );
+  const [activeHistoryId, setActiveHistoryId] = useState<string | null>(null);
+  const lastPersistedBundleKeyRef = useRef<string | null>(null);
+
+  const bundleKey = useMemo(
+    () =>
+      [
+        addressRegion,
+        mode,
+        serverDisplayAddress.fullAddress,
+        initialIdentity.email,
+        initialIdentity.dateOfBirth,
+        initialIdentity.fullName,
+      ].join("|"),
+    [addressRegion, mode, serverDisplayAddress.fullAddress, initialIdentity]
+  );
+
+  useEffect(() => {
+    setDisplayAddress(serverDisplayAddress);
+    setDisplayIdentity(initialIdentity);
+    setDisplayCreditCard(initialVirtualCreditCard);
+    setActiveHistoryId(null);
+  }, [bundleKey, serverDisplayAddress, initialIdentity, initialVirtualCreditCard]);
+
+  useEffect(() => {
+    if (lastPersistedBundleKeyRef.current === bundleKey) return;
+    lastPersistedBundleKeyRef.current = bundleKey;
+
+    const entry = createHistoryEntry({
+      region: addressRegion,
+      mode,
+      address: serverDisplayAddress,
+      identity: initialIdentity,
+      virtualCreditCard: initialVirtualCreditCard,
+    });
+    setHistoryEntries(appendGenerationHistory(entry));
+  }, [
+    addressRegion,
+    bundleKey,
+    initialIdentity.email,
+    initialIdentity.dateOfBirth,
+    initialIdentity.fullName,
+    initialVirtualCreditCard,
+    mode,
+    serverDisplayAddress,
+  ]);
+
+  useEffect(() => {
+    setHistoryEntries(loadGenerationHistory());
+  }, []);
+
+  const handleRestoreHistory = (entry: GenerationHistoryEntry) => {
+    setDisplayAddress(entry.address);
+    setDisplayIdentity(entry.identity);
+    setDisplayCreditCard(entry.virtualCreditCard);
+    setActiveHistoryId(entry.id);
+  };
+
+  const handleClearHistory = () => {
+    clearGenerationHistory();
+    setHistoryEntries([]);
+    setActiveHistoryId(null);
+  };
+
+  const handleRemoveHistory = (id: string) => {
+    const next = removeGenerationHistoryEntry(id);
+    setHistoryEntries(next);
+    if (activeHistoryId === id) {
+      setActiveHistoryId(null);
+      setDisplayAddress(serverDisplayAddress);
+      setDisplayIdentity(initialIdentity);
+      setDisplayCreditCard(initialVirtualCreditCard);
+    }
+  };
 
   const handleTaxFreeToggle = (checked: boolean | "indeterminate") => {
     const isChecked = checked === true;
@@ -104,68 +209,65 @@ export function AddressGeneratorSsr({
     return mode === "virtual" ? t("generateVirtual") : t("generateReal");
   })();
 
-  const usOptionsInner = (
-    <div className="min-w-0 flex-1">
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        <StateSelector
-          value={selectedState}
-          onChange={setSelectedState}
-          taxFreeOnly={taxFreeOnly}
+  const renderOptionsPanel = (layout: "mobile" | "desktop") => (
+    <GeneratorOptionsPanel
+      key={layout}
+      locale={locale}
+      addressRegion={addressRegion}
+      mode={mode}
+      selectedState={selectedState}
+      taxFreeOnly={taxFreeOnly}
+      hideRegionSelector={hideRegionSelector}
+      activeCityId={initialCityId}
+      generateLabel={generateLabel}
+      onStateChange={setSelectedState}
+      onTaxFreeToggle={handleTaxFreeToggle}
+      onModeChange={onModeChange}
+      onGenerate={handleGenerate}
+    />
+  );
+
+  const resultsBlock = (
+    <>
+      <AddressCard
+        address={displayAddress}
+        identity={displayIdentity}
+        virtualCreditCard={displayCreditCard}
+        locale={locale}
+        onIdentityEmailChange={(email) =>
+          setDisplayIdentity((prev) => ({ ...prev, email }))
+        }
+      />
+
+      <div id="generation-history" className="scroll-mt-28">
+        <GenerationHistoryPanel
           locale={locale}
+          entries={historyEntries}
+          activeEntryId={activeHistoryId}
+          onRestore={handleRestoreHistory}
+          onClear={handleClearHistory}
+          onRemove={handleRemoveHistory}
         />
-        <div className="flex shrink-0 items-center gap-2 pl-2 border-l border-border sm:pl-3">
-          <Checkbox
-            id="tax-free-option"
-            checked={taxFreeOnly}
-            onCheckedChange={handleTaxFreeToggle}
-          />
-          <label
-            htmlFor="tax-free-option"
-            className="text-sm font-medium leading-none cursor-pointer text-foreground"
-          >
-            {t("taxFreeLabel")}
-          </label>
-        </div>
       </div>
-    </div>
+    </>
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="transition-all duration-300 opacity-100 translate-y-0">
-        <AddressCard
-          address={displayAddress}
-          identity={initialIdentity}
-          virtualCreditCard={initialVirtualCreditCard}
-          locale={locale}
-        />
+    <div className="w-full max-w-[59rem] grid grid-cols-1 lg:grid-cols-[minmax(0,42rem)_15rem] gap-x-6 gap-y-2 lg:gap-x-8 lg:gap-y-2 items-start">
+      {toolbar ? (
+        <div className="min-w-0 max-w-full lg:col-span-2">{toolbar}</div>
+      ) : null}
+      <div className="min-w-0 w-full flex flex-col gap-2 sm:gap-3">
+        {mainLeading}
+        <div className="lg:hidden">{renderOptionsPanel("mobile")}</div>
+        {resultsBlock}
+        {mainTrailing}
       </div>
 
-      <div className="flex flex-col gap-4 border-t border-border pt-6">
-        {!hideRegionSelector && addressRegion === "us" ? (
-          <div className="flex flex-col gap-2 rounded-xl border border-border bg-card/60 dark:bg-card/40 p-3 shadow-sm sm:flex-row sm:items-center sm:gap-3">
-            <h2 className="shrink-0 text-sm font-semibold text-foreground tracking-tight">
-              {t("optionsPanelTitle")}
-            </h2>
-            {usOptionsInner}
-          </div>
-        ) : null}
-
-        {hideRegionSelector && addressRegion === "us" ? (
-          <div className="flex flex-col gap-4">{usOptionsInner}</div>
-        ) : null}
-
-        <Button
-          type="button"
-          onClick={handleGenerate}
-          size="lg"
-          variant="default"
-          className="w-full h-14 text-lg font-semibold tracking-wide transition-all duration-200 active:scale-[0.98]"
-        >
-          <Sparkles className="size-5 mr-1" />
-          {generateLabel}
-        </Button>
-      </div>
+      <aside className="w-full lg:sticky lg:top-20 flex flex-col gap-4 min-w-0">
+        <div className="hidden lg:block">{renderOptionsPanel("desktop")}</div>
+        {sidebarTrailing}
+      </aside>
     </div>
   );
 }

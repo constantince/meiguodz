@@ -2,10 +2,26 @@
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Copy, Check, MapPin, ExternalLink, CreditCard } from "lucide-react";
-import { useState } from "react";
+import {
+  Copy,
+  Check,
+  MapPin,
+  ExternalLink,
+  CreditCard,
+} from "lucide-react";
+import { AddressLocaleGuideDialog } from "@/components/address-locale-guide-dialog";
+import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { US_STATES, type GeneratedAddress } from "@/lib/address-data";
+import { regionFromCountryCode } from "@/lib/address-region-from-code";
+import {
+  REGION_SUBDIVISION_FIELD_KIND,
+  getSubdivisionDisplayName,
+  matchSubdivision,
+  type SubdivisionFieldKind,
+} from "@/lib/region-subdivisions";
+import { getRegionMeta } from "@/lib/address-regions";
+import { IdentityTempMail } from "@/components/identity-temp-mail";
 import type { VirtualIdentity } from "@/lib/identity-data";
 import type { VirtualCreditCard } from "@/lib/virtual-credit-card";
 import { Badge } from "@/components/ui/badge";
@@ -15,12 +31,16 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-const IDENTITY_KEYS: (keyof VirtualIdentity)[] = [
+const IDENTITY_KEYS: Exclude<keyof VirtualIdentity, "fullNameNative">[] = [
   "fullName",
   "gender",
   "age",
   "phone",
   "email",
+  "username",
+  "password",
+  "securityQuestion",
+  "securityAnswer",
   "dateOfBirth",
 ];
 
@@ -29,7 +49,35 @@ interface AddressCardProps {
   identity?: VirtualIdentity | null;
   virtualCreditCard?: VirtualCreditCard | null;
   locale: string;
+  onIdentityEmailChange?: (email: string) => void;
 }
+
+const subdivisionMessageKey = (
+  kind: SubdivisionFieldKind
+):
+  | "state"
+  | "province"
+  | "prefecture"
+  | "county"
+  | "regionAdmin"
+  | "districtAdmin" => {
+  switch (kind) {
+    case "usState":
+      return "state";
+    case "province":
+      return "province";
+    case "prefecture":
+      return "prefecture";
+    case "county":
+      return "county";
+    case "region":
+      return "regionAdmin";
+    case "district":
+      return "districtAdmin";
+    default:
+      return "province";
+  }
+};
 
 function CopyButton({
   text,
@@ -81,22 +129,34 @@ export function AddressCard({
   address,
   identity,
   virtualCreditCard,
-  locale: _locale,
+  locale,
+  onIdentityEmailChange,
 }: AddressCardProps) {
   const t = useTranslations("addressCard");
   const tCommon = useTranslations("common");
+  const [tempMailActive, setTempMailActive] = useState(false);
 
-  const identityLabels: Record<keyof VirtualIdentity, string> = {
+  const handleTempMailActiveChange = useCallback((active: boolean) => {
+    setTempMailActive(active);
+  }, []);
+
+  type IdentityDisplayKey = Exclude<keyof VirtualIdentity, "fullNameNative">;
+
+  const identityLabels: Record<IdentityDisplayKey, string> = {
     fullName: t("identityFullName"),
     gender: t("identityGender"),
     age: t("identityAge"),
     phone: t("identityPhone"),
     email: t("identityEmail"),
+    username: t("identityUsername"),
+    password: t("identityPassword"),
+    securityQuestion: t("identitySecurityQuestion"),
+    securityAnswer: t("identitySecurityAnswer"),
     dateOfBirth: t("identityDob"),
   };
 
   const formatIdentityDisplayValue = (
-    key: keyof VirtualIdentity,
+    key: IdentityDisplayKey,
     id: VirtualIdentity,
   ): string => {
     if (key === "gender") {
@@ -107,13 +167,31 @@ export function AddressCard({
     if (key === "age") {
       return String(id.age);
     }
-    return String(id[key]);
+    if (key === "fullName") {
+      return id.fullName;
+    }
+    const value = id[key];
+    if (value === undefined || value === null) return "—";
+    return String(value);
   };
 
   const copyLabel = (lbl: string) =>
     tCommon("copied") === "Copied"
       ? `${tCommon("copy")} ${lbl}`
       : `${tCommon("copy")}${lbl}`;
+
+  const getIdentityFieldColClass = (key: IdentityDisplayKey): string => {
+    if (key === "fullName") {
+      return "col-span-1 sm:col-span-2 lg:col-span-3";
+    }
+    if (key === "securityQuestion") {
+      return "col-span-1 sm:col-span-2 lg:col-span-3";
+    }
+    if (key === "email" && tempMailActive) {
+      return "col-span-1 sm:col-span-2 lg:col-span-3";
+    }
+    return "col-span-1";
+  };
 
   if (!address) {
     return (
@@ -131,23 +209,56 @@ export function AddressCard({
     );
   }
 
+  const addressRegion = regionFromCountryCode(address.countryCode);
+  const isUsAddress = addressRegion === "us";
+  const subdivisionKind = REGION_SUBDIVISION_FIELD_KIND[addressRegion];
+  const showSubdivisionField = subdivisionKind !== "none";
+  const subdivisionLabel = t(subdivisionMessageKey(subdivisionKind));
+
   const stateCodeNormalized =
-    !address.countryCode ||
-    address.countryCode === "US"
-      ? address.stateCode && /^[A-Za-z]{2}$/.test(address.stateCode.trim())
-        ? address.stateCode.trim().toUpperCase()
-        : null
+    isUsAddress &&
+    address.stateCode &&
+    /^[A-Za-z]{2}$/.test(address.stateCode.trim())
+      ? address.stateCode.trim().toUpperCase()
       : null;
   const stateInfo = stateCodeNormalized
     ? US_STATES.find((s) => s.value === stateCodeNormalized)
     : null;
-  const stateDisplay = stateInfo?.label ?? address.state;
+
+  let stateDisplay = stateInfo?.label ?? address.state;
+  if (!isUsAddress && address.countryCode) {
+    const matched = matchSubdivision(
+      addressRegion as Exclude<typeof addressRegion, "us">,
+      address.state
+    );
+    if (matched) {
+      stateDisplay = getSubdivisionDisplayName(matched, locale);
+    }
+  }
+  if (locale === "zh" && stateInfo) {
+    const usMeta = US_STATES.find((s) => s.value === stateInfo.value);
+    if (usMeta) stateDisplay = usMeta.labelZh;
+  }
+
   const isUkAddress = address.countryCode === "GB";
+  const regionMeta = getRegionMeta(addressRegion);
+  const countryDisplay =
+    locale === "zh"
+      ? regionMeta?.labelZh
+      : regionMeta?.labelEn;
+  const showPostcodeField =
+    addressRegion !== "hk" || Boolean(address.zipCode?.trim());
+  const postalLabel =
+    isUsAddress ? t("zipCode") : isUkAddress ? t("postcode") : t("postcode");
+  const regionalStateCode =
+    !isUsAddress && address.stateCode && showSubdivisionField
+      ? address.stateCode.trim()
+      : null;
 
   return (
-    <Card className="border border-border bg-card shadow-md overflow-hidden">
-      <div className="h-1.5 bg-primary w-full" />
-      <CardContent className="pt-6 pb-5">
+    <Card className="border border-border/70 bg-card shadow-sm overflow-hidden">
+      <div className="h-1 bg-primary/80 w-full" />
+      <CardContent className="pt-2 pb-4 sm:pt-3 sm:pb-5">
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -190,7 +301,31 @@ export function AddressCard({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2 py-1.5">
+              {countryDisplay && !isUsAddress ? (
+                <div className="py-1.5">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-0.5">
+                    {t("country")}
+                  </p>
+                  <p className="text-foreground font-medium font-mono text-sm break-words">
+                    {countryDisplay}
+                    {address.countryCode ? (
+                      <span className="text-xs text-muted-foreground ml-1">
+                        （{address.countryCode}）
+                      </span>
+                    ) : null}
+                  </p>
+                </div>
+              ) : null}
+
+              <div
+                className={`grid grid-cols-1 gap-2 py-1.5 ${
+                  showSubdivisionField && showPostcodeField
+                    ? "md:grid-cols-3"
+                    : showSubdivisionField || showPostcodeField
+                      ? "md:grid-cols-2"
+                      : "md:grid-cols-1"
+                }`}
+              >
                 <div>
                   <div className="flex items-center gap-2 mb-0.5">
                     <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -207,43 +342,51 @@ export function AddressCard({
                     {address.city}
                   </p>
                 </div>
-                <div>
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      {isUkAddress ? t("county") : t("state")}
+                {showSubdivisionField ? (
+                  <div>
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                        {subdivisionLabel}
+                      </p>
+                      <CopyButton
+                        text={address.state}
+                        label={subdivisionLabel}
+                        copiedText={tCommon("copied")}
+                        copyTextTemplate={copyLabel}
+                      />
+                    </div>
+                    <p className="text-foreground font-medium font-mono text-sm break-words">
+                      {stateDisplay}
+                      {stateCodeNormalized ? (
+                        <span className="text-xs text-muted-foreground ml-1">
+                          （{stateCodeNormalized}）
+                        </span>
+                      ) : regionalStateCode ? (
+                        <span className="text-xs text-muted-foreground ml-1">
+                          （{regionalStateCode}）
+                        </span>
+                      ) : null}
                     </p>
-                    <CopyButton
-                      text={address.state}
-                      label={isUkAddress ? t("county") : t("state")}
-                      copiedText={tCommon("copied")}
-                      copyTextTemplate={copyLabel}
-                    />
                   </div>
-                  <p className="text-foreground font-medium font-mono text-sm break-words">
-                    {stateDisplay}
-                    {!isUkAddress && stateCodeNormalized ? (
-                      <span className="text-xs text-muted-foreground ml-1">
-                        （{stateCodeNormalized}）
-                      </span>
-                    ) : null}
-                  </p>
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      {isUkAddress ? t("postcode") : t("zipCode")}
+                ) : null}
+                {showPostcodeField ? (
+                  <div>
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                        {postalLabel}
+                      </p>
+                      <CopyButton
+                        text={address.zipCode}
+                        label={postalLabel}
+                        copiedText={tCommon("copied")}
+                        copyTextTemplate={copyLabel}
+                      />
+                    </div>
+                    <p className="text-foreground font-medium font-mono text-sm break-words">
+                      {address.zipCode || "—"}
                     </p>
-                    <CopyButton
-                      text={address.zipCode}
-                      label={isUkAddress ? t("postcode") : t("zipCode")}
-                      copiedText={tCommon("copied")}
-                      copyTextTemplate={copyLabel}
-                    />
                   </div>
-                  <p className="text-foreground font-medium font-mono text-sm break-words">
-                    {address.zipCode}
-                  </p>
-                </div>
+                ) : null}
               </div>
 
               <div className="rounded-md bg-background/70 dark:bg-background/40 p-3 border border-sky-200/60 dark:border-sky-800/50">
@@ -251,6 +394,20 @@ export function AddressCard({
                   <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     {t("fullAddress")}
                   </p>
+                  {address.localeGuide ? (
+                    <AddressLocaleGuideDialog
+                      locale={locale}
+                      guide={address.localeGuide}
+                      renderCopyButton={(text, label) => (
+                        <CopyButton
+                          text={text}
+                          label={label}
+                          copiedText={tCommon("copied")}
+                          copyTextTemplate={copyLabel}
+                        />
+                      )}
+                    />
+                  ) : null}
                   <CopyButton
                     text={address.fullAddress}
                     label={t("fullAddress")}
@@ -262,6 +419,7 @@ export function AddressCard({
                   {address.fullAddress}
                 </p>
               </div>
+
             </div>
 
             {identity && (
@@ -269,26 +427,84 @@ export function AddressCard({
                 <p className="text-xs font-bold text-foreground uppercase tracking-wider mb-3">
                   {t("virtualIdentity")}
                 </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-3">
                   {IDENTITY_KEYS.map((key) => (
-                    <div key={key} className="py-1">
+                    <div
+                      key={key}
+                      className={`min-w-0 py-0.5 ${getIdentityFieldColClass(key)} ${
+                        key === "email" && tempMailActive
+                          ? "rounded-md border border-emerald-500/40 bg-emerald-500/5 px-2 -mx-2"
+                          : ""
+                      }`}
+                    >
                       <div className="flex items-center gap-2 mb-0.5">
                         <p className="text-xs font-bold text-foreground uppercase tracking-wider">
                           {identityLabels[key]}
                         </p>
-                        <CopyButton
-                          text={formatIdentityDisplayValue(key, identity)}
-                          label={identityLabels[key]}
-                          copiedText={tCommon("copied")}
-                          copyTextTemplate={copyLabel}
-                        />
+                        {key === "email" && tempMailActive ? (
+                          <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400 normal-case tracking-normal">
+                            {t("identityEmailLive")}
+                          </span>
+                        ) : null}
+                        {!(key === "fullName" && identity.fullNameNative) ? (
+                          <CopyButton
+                            text={formatIdentityDisplayValue(key, identity)}
+                            label={identityLabels[key]}
+                            copiedText={tCommon("copied")}
+                            copyTextTemplate={copyLabel}
+                          />
+                        ) : null}
                       </div>
-                      <p className="text-foreground font-medium font-mono text-sm break-words">
-                        {formatIdentityDisplayValue(key, identity)}
-                      </p>
+                      {key === "fullName" && identity.fullNameNative ? (
+                        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 mb-0.5">
+                              <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+                                {t("identityFullNameNative")}
+                              </p>
+                              <CopyButton
+                                text={identity.fullNameNative}
+                                label={t("identityFullNameNative")}
+                                copiedText={tCommon("copied")}
+                                copyTextTemplate={copyLabel}
+                              />
+                            </div>
+                            <p className="text-foreground font-medium font-mono text-sm break-words">
+                              {identity.fullNameNative}
+                            </p>
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 mb-0.5">
+                              <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+                                {t("identityFullNameEnglish")}
+                              </p>
+                              <CopyButton
+                                text={identity.fullName}
+                                label={t("identityFullNameEnglish")}
+                                copiedText={tCommon("copied")}
+                                copyTextTemplate={copyLabel}
+                              />
+                            </div>
+                            <p className="text-foreground font-medium font-mono text-sm break-words">
+                              {identity.fullName}
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-foreground font-medium font-mono text-sm break-words">
+                          {formatIdentityDisplayValue(key, identity)}
+                        </p>
+                      )}
                     </div>
                   ))}
                 </div>
+                {onIdentityEmailChange ? (
+                  <IdentityTempMail
+                    identity={identity}
+                    onIdentityEmailChange={onIdentityEmailChange}
+                    onTempMailActiveChange={handleTempMailActiveChange}
+                  />
+                ) : null}
               </div>
             )}
 

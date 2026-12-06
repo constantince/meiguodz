@@ -1,4 +1,5 @@
 import type { AddressRegion } from "./address-data";
+import { EXTENDED_COUNTRY_PAGE_CONTENT } from "./country-page-content-extended";
 
 export type CountryPageContent = {
   title: string;
@@ -12,9 +13,11 @@ export type CountryPageContent = {
 
 type SupportedCountryRegion = Exclude<AddressRegion, "us">;
 
-const CONTENT: Record<
-  SupportedCountryRegion,
-  { zh: CountryPageContent; en: CountryPageContent }
+const CONTENT: Partial<
+  Record<
+    SupportedCountryRegion,
+    { zh: CountryPageContent; en: CountryPageContent }
+  >
 > = {
   gb: {
     zh: {
@@ -429,6 +432,7 @@ const CONTENT: Record<
         "Generate Spain virtual addresses and identity details with province, city, five-digit postal code, phone, and email fields.",
     },
   },
+  ...EXTENDED_COUNTRY_PAGE_CONTENT,
 };
 
 export const getCountryPageContent = (
@@ -436,5 +440,7 @@ export const getCountryPageContent = (
   locale: string
 ): CountryPageContent | undefined => {
   if (region === "us") return undefined;
-  return CONTENT[region][locale === "zh" ? "zh" : "en"];
+  const loc = locale === "zh" ? "zh" : "en";
+  const rich = CONTENT[region as SupportedCountryRegion];
+  return rich?.[loc];
 };

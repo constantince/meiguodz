@@ -15,6 +15,7 @@ const BASE_URL = "https://meiguodz.com";
 
 type Props = {
   params: Promise<{ locale: string; countrySlug: string }>;
+  searchParams: Promise<{ city?: string; t?: string }>;
 };
 
 const getLocalePrefix = (locale: string) => (locale === "en" ? "/en" : "");
@@ -177,8 +178,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function CountryVirtualAddressPage({ params }: Props) {
+export default async function CountryVirtualAddressPage({
+  params,
+  searchParams,
+}: Props) {
   const { locale, countrySlug } = await params;
+  const { city } = await searchParams;
   const resolved = resolveCountryPage(countrySlug);
 
   if (!resolved) {
@@ -218,6 +223,7 @@ export default async function CountryVirtualAddressPage({ params }: Props) {
         locale={locale}
         mode="virtual"
         addressRegion={resolved.region as AddressRegion}
+        cityId={city?.trim().toLowerCase()}
       />
     </>
   );

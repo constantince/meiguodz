@@ -7,8 +7,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Link } from "@/i18n/navigation";
 import { ExtensionLinks } from "@/components/extension-links";
+import { HistoryAnchorLink } from "@/components/history-anchor-link";
 import type { AddressRegion } from "@/lib/address-data";
-import { REGION_FLAG_EMOJI } from "@/lib/address-regions";
 
 const isHomePage = (pathname: string) =>
   pathname === "/" || pathname === "" || pathname === "/en";
@@ -20,30 +20,14 @@ export function HeaderBranding({
 }: {
   title?: string;
   subtitle?: string;
-  /** 有值时在标题右侧显示对应国旗 */
+  /** 有值时在顶栏菜单显示历史记录入口 */
   region?: AddressRegion;
 } = {}) {
   const pathname = usePathname();
   const t = useTranslations("common");
-  const tGen = useTranslations("generator");
   const displayTitle = title ?? t("siteName");
   const displaySubtitle = subtitle ?? t("subtitle");
   const isHome = isHomePage(pathname);
-  const flagEmoji = region ? REGION_FLAG_EMOJI[region] : undefined;
-  const flagAriaLabel = region
-    ? tGen(
-        `regionOption.${region}` as
-          | "regionOption.us"
-          | "regionOption.gb"
-          | "regionOption.ca"
-          | "regionOption.au"
-          | "regionOption.de"
-          | "regionOption.fr"
-          | "regionOption.nl"
-          | "regionOption.es"
-      )
-    : undefined;
-
   const content = (
     <>
       <Image
@@ -58,15 +42,6 @@ export function HeaderBranding({
           <h1 className="text-lg sm:text-xl font-bold text-foreground tracking-tight text-balance leading-tight">
             {displayTitle}
           </h1>
-          {flagEmoji ? (
-            <span
-              className="text-xl sm:text-2xl leading-none select-none shrink-0"
-              role="img"
-              aria-label={flagAriaLabel}
-            >
-              {flagEmoji}
-            </span>
-          ) : null}
         </div>
         <p className="hidden sm:block text-xs text-muted-foreground line-clamp-1">
           {displaySubtitle}
@@ -93,6 +68,7 @@ export function HeaderBranding({
     <div className="flex items-center justify-between w-full gap-2">
       <div className="min-w-0 flex-1">{brandingBlock}</div>
       <div className="flex items-center gap-1 shrink-0">
+        {region ? <HistoryAnchorLink variant="header" /> : null}
         <ExtensionLinks variant="header" />
         <LocaleSwitcher />
         <ThemeToggle />
