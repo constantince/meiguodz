@@ -1,22 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAllowedMailTmProxyPath } from "@/lib/mailtm/allowed-proxy-paths";
-
-/** 默认直连 api.mail.tm；在 Vercel 上会被拒，需指向 Cloudflare Worker 等（见 workers/mailtm-proxy.mjs） */
-const MAILTM_ORIGIN =
-  process.env.MAILTM_UPSTREAM_ORIGIN?.replace(/\/$/, "") ??
-  "https://api.mail.tm";
+import {
+  getMailTmUpstreamHost,
+  getMailTmUpstreamOrigin,
+  isDirectMailTmUpstream,
+} from "@/lib/mailtm/upstream-config";
 
 const proxyToMailTm = async (
   request: NextRequest,
   pathSegments: string[]
 ): Promise<NextResponse> => {
+  const mailtmOrigin = getMailTmUpstreamOrigin();
+  const upstreamHost = getMailTmUpstreamHost(mailtmOrigin);
+
   if (!isAllowedMailTmProxyPath(pathSegments)) {
     return NextResponse.json({ message: "Forbidden path" }, { status: 403 });
   }
 
   const path = pathSegments.map((segment) => encodeURIComponent(segment)).join("/");
   const search = request.nextUrl.search;
-  const targetUrl = `${MAILTM_ORIGIN}/${path}${search}`;
+  const targetUrl = `${mailtmOrigin}/${path}${search}`;
 
   const forwardHeaders = new Headers();
   const authorization = request.headers.get("authorization");
@@ -59,20 +62,33 @@ const proxyToMailTm = async (
 
   const body = await upstream.arrayBuffer();
   const responseHeaders = new Headers();
+  responseHeaders.set("X-Mailtm-Upstream-Host", upstreamHost);
+
   const contentType = upstream.headers.get("content-type");
   if (contentType) {
     responseHeaders.set("Content-Type", contentType);
   }
 
-  if (
-    upstream.status === 403 &&
-    body.byteLength === 0 &&
-    MAILTM_ORIGIN === "https://api.mail.tm"
-  ) {
+  if (upstream.status === 403 && body.byteLength === 0) {
+    const direct = isDirectMailTmUpstream(mailtmOrigin);
+    return NextResponse.json(
+      {
+        message: direct
+          ? "Mail.tm 拒绝了 Vercel 出口 IP。请部署 Cloudflare Worker，并在 Vercel 设置 MAILTM_UPSTREAM_ORIGIN 为 Worker 根地址后 Redeploy。"
+          : `经上游 ${upstreamHost} 请求 Mail.tm 仍返回 403。请用浏览器或 curl 直接访问 ${mailtmOrigin}/domains?page=1 自检 Worker；若 Worker 也 403，需更换非机房 IP 的代理。排错：GET /api/mailtm-status`,
+        upstreamHost,
+        direct,
+      },
+      { status: 502, headers: responseHeaders }
+    );
+  }
+
+  if (upstream.status === 401) {
     return NextResponse.json(
       {
         message:
-          "Mail.tm blocked this hosting IP (common on Vercel). Deploy workers/mailtm-proxy.mjs to Cloudflare Workers and set MAILTM_UPSTREAM_ORIGIN to that Worker URL, then redeploy.",
+          "上游代理未授权（401）。若 Worker 设置了 MAILTM_PROXY_SECRET，请与 Vercel 的 MAILTM_PROXY_SECRET 保持一致。",
+        upstreamHost,
       },
       { status: 502, headers: responseHeaders }
     );
