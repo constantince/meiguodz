@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAllowedMailTmProxyPath } from "@/lib/mailtm/allowed-proxy-paths";
 
-const MAILTM_ORIGIN = "https://api.mail.tm";
+/** 默认直连 api.mail.tm；在 Vercel 上会被拒，需指向 Cloudflare Worker 等（见 workers/mailtm-proxy.mjs） */
+const MAILTM_ORIGIN =
+  process.env.MAILTM_UPSTREAM_ORIGIN?.replace(/\/$/, "") ??
+  "https://api.mail.tm";
 
 const proxyToMailTm = async (
   request: NextRequest,
   pathSegments: string[]
 ): Promise<NextResponse> => {
+  if (!isAllowedMailTmProxyPath(pathSegments)) {
+    return NextResponse.json({ message: "Forbidden path" }, { status: 403 });
+  }
+
   const path = pathSegments.map((segment) => encodeURIComponent(segment)).join("/");
   const search = request.nextUrl.search;
   const targetUrl = `${MAILTM_ORIGIN}/${path}${search}`;
@@ -15,6 +23,11 @@ const proxyToMailTm = async (
   if (authorization) {
     forwardHeaders.set("Authorization", authorization);
   }
+  const proxySecret = process.env.MAILTM_PROXY_SECRET;
+  if (proxySecret) {
+    forwardHeaders.set("X-Mailtm-Proxy-Secret", proxySecret);
+  }
+  forwardHeaders.set("User-Agent", "meiguodz-mailtm-proxy/1.0");
   forwardHeaders.set(
     "Accept",
     request.headers.get("accept") ?? "application/ld+json"
@@ -49,6 +62,20 @@ const proxyToMailTm = async (
   const contentType = upstream.headers.get("content-type");
   if (contentType) {
     responseHeaders.set("Content-Type", contentType);
+  }
+
+  if (
+    upstream.status === 403 &&
+    body.byteLength === 0 &&
+    MAILTM_ORIGIN === "https://api.mail.tm"
+  ) {
+    return NextResponse.json(
+      {
+        message:
+          "Mail.tm blocked this hosting IP (common on Vercel). Deploy workers/mailtm-proxy.mjs to Cloudflare Workers and set MAILTM_UPSTREAM_ORIGIN to that Worker URL, then redeploy.",
+      },
+      { status: 502, headers: responseHeaders }
+    );
   }
 
   return new NextResponse(body, {

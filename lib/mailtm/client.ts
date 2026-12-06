@@ -33,13 +33,18 @@ const mailTmFetch = async <T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> => {
+  const method = (options.method ?? "GET").toUpperCase();
+  const headers: Record<string, string> = {
+    Accept: "application/ld+json",
+    ...(options.headers as Record<string, string> | undefined),
+  };
+  if (method !== "GET" && method !== "HEAD") {
+    headers["Content-Type"] = "application/json";
+  }
+
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
-    headers: {
-      Accept: "application/ld+json",
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
+    headers,
   });
 
   if (!response.ok) {
