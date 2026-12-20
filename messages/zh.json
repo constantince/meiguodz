@@ -11,7 +11,8 @@
     "generateAddress": "生成地址",
     "chromeExtension": "Chrome 插件",
     "edgeExtension": "Edge 插件",
-    "tempMail": "临时邮箱"
+    "tempMail": "临时邮箱",
+    "blog": "博客"
   },
   "statePage": {
     "metaTitle": "{state} · 虚拟/真实地址",
@@ -249,6 +250,15 @@
     "section4Text": "本站可能使用第三方服务（如网站分析等）。这些服务有其自身的隐私政策，请您在点击跳转前查阅相关说明。",
     "section5Title": "5. 政策更新",
     "section5Text": "本站可能适时更新本隐私政策，更新后的版本将在本页发布。继续使用本站即表示您接受当时的政策内容。"
+  },
+  "blog": {
+    "title": "博客",
+    "subtitle": "地址、邮编与测试数据指南",
+    "metaDescription": "关于美国与加拿大地址格式、免税州、虚拟地址测试、临时邮箱与开发联调的实践文章。",
+    "intro": "收录本站编辑整理的地址与测试数据相关文章，帮助开发者、测试人员与合规使用场景快速查阅。",
+    "backToList": "返回博客列表",
+    "tags": "标签",
+    "footerNav": "页脚导航"
   },
   "localeSwitcher": {
     "ariaLabel": "选择语言",

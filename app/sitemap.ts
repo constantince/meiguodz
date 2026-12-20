@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { US_STATES } from "@/lib/address-data";
 import { ADDRESS_REGIONS } from "@/lib/address-regions";
+import { getAllBlogPosts } from "@/lib/blog";
 
 const BASE_URL = "https://meiguodz.com";
 
@@ -91,6 +92,22 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
     alternates: getStaticAlternates("/privacy"),
   });
+  routes.push({
+    url: `${BASE_URL}/blog`,
+    lastModified,
+    changeFrequency: "weekly",
+    priority: 0.75,
+    alternates: getStaticAlternates("/blog"),
+  });
+  for (const post of getAllBlogPosts()) {
+    routes.push({
+      url: `${BASE_URL}/blog/${post.slug}`,
+      lastModified: new Date(post.date),
+      changeFrequency: "monthly",
+      priority: 0.65,
+      alternates: getStaticAlternates(`/blog/${post.slug}`),
+    });
+  }
   for (const state of US_STATES) {
     routes.push({
       url: `${BASE_URL}/us/${state.value.toLowerCase()}`,
@@ -147,6 +164,22 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
     alternates: getStaticAlternates("/privacy"),
   });
+  routes.push({
+    url: `${BASE_URL}/en/blog`,
+    lastModified,
+    changeFrequency: "weekly",
+    priority: 0.75,
+    alternates: getStaticAlternates("/blog"),
+  });
+  for (const post of getAllBlogPosts()) {
+    routes.push({
+      url: `${BASE_URL}/en/blog/${post.slug}`,
+      lastModified: new Date(post.date),
+      changeFrequency: "monthly",
+      priority: 0.65,
+      alternates: getStaticAlternates(`/blog/${post.slug}`),
+    });
+  }
   for (const state of US_STATES) {
     routes.push({
       url: `${BASE_URL}/en/us/${state.value.toLowerCase()}`,

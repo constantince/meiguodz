@@ -11,7 +11,8 @@
     "generateAddress": "Generate Address",
     "chromeExtension": "Chrome extension",
     "edgeExtension": "Edge add-on",
-    "tempMail": "Temp mail"
+    "tempMail": "Temp mail",
+    "blog": "Blog"
   },
   "statePage": {
     "metaTitle": "{state} · Virtual Address Generator",
@@ -249,6 +250,15 @@
     "section4Text": "This site may use third-party services (e.g. analytics). Those services have their own privacy policies; please review them before using them.",
     "section5Title": "5. Policy Updates",
     "section5Text": "We may update this privacy policy from time to time. The current version will be posted on this page. Continued use of the site means you accept the policy in effect."
+  },
+  "blog": {
+    "title": "Blog",
+    "subtitle": "Guides on addresses & test data",
+    "metaDescription": "Articles on U.S. and Canadian address formats, tax-free states, virtual address testing, temp mail, and QA workflows.",
+    "intro": "Editorial notes on addresses and sample data for developers, QA engineers, and compliant testing scenarios.",
+    "backToList": "Back to blog",
+    "tags": "Tags",
+    "footerNav": "Footer navigation"
   },
   "localeSwitcher": {
     "ariaLabel": "Select language",

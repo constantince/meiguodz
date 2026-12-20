@@ -6,6 +6,7 @@ import { usePathname } from "@/i18n/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Link } from "@/i18n/navigation";
+import { BlogHeaderLink } from "@/components/blog-header-link";
 import { ExtensionLinks } from "@/components/extension-links";
 import { HistoryAnchorLink } from "@/components/history-anchor-link";
 import type { AddressRegion } from "@/lib/address-data";
@@ -69,6 +70,7 @@ export function HeaderBranding({
       <div className="min-w-0 flex-1">{brandingBlock}</div>
       <div className="flex items-center gap-1 shrink-0">
         {region ? <HistoryAnchorLink variant="header" /> : null}
+        <BlogHeaderLink />
         <ExtensionLinks variant="header" />
         <LocaleSwitcher />
         <ThemeToggle />
